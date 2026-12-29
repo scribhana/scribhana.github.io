@@ -33,17 +33,30 @@
         if (file && file.size > 10 * 1024 * 1024) {
           throw new Error('Please choose a file under 10 MB.');
         }
-        if (file && file.name.length > 100) throw new Error('File name must be 100 characters or fewer.');
+        if (file && file.name.length > 50) throw new Error('File name must be 50 characters or fewer.');
         if (file && !/\.(pdf|doc|docx|png|jpe?g|ppt|pptx)$/i.test(file.name)) {
           throw new Error('Only PDF, DOC, DOCX, PNG, JPG, JPEG, PPT and PPTX files are allowed.');
         }
         const submittedName = value(prefix + 'name').trim();
-        if (!/^[A-Za-z ]{1,100}$/.test(submittedName)) throw new Error('Name must contain English letters and spaces only (maximum 100 characters).');
+        if (!/^[A-Za-z ]{1,50}$/.test(submittedName)) throw new Error('Name must contain English letters and spaces only (maximum 50 characters).');
+        const contactValue = value(prefix + 'contact').trim();
+        const isPhone = /^\d{10}$/.test(contactValue);
+        const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contactValue);
+        if (!isPhone && !isEmail) throw new Error('Enter a valid 10-digit Indian phone number or a valid email address.');
+        if (!isWriter) {
+          const deadline = value('odate');
+          const today = new Date(); today.setHours(0,0,0,0);
+          const latest = new Date(today); latest.setFullYear(latest.getFullYear()+1);
+          const chosen = new Date(deadline + 'T00:00:00');
+          if (!deadline || Number.isNaN(chosen.getTime()) || chosen < today || chosen > latest) {
+            throw new Error('Deadline must be between today and one year from today.');
+          }
+        }
 
         const payload = {
           kind: isWriter ? 'writer' : 'order',
           name: value(prefix + 'name'),
-          contact: value(prefix + 'contact'),
+          contact: contactValue,
           college: value('wcollege'),
           workType: value('otype'),
           subject: value('osub'),
