@@ -25,7 +25,7 @@ summary:hover{color:#A87945}details[open] p{animation:rise .4s ease both}::selec
 header{padding:12px 16px!important;gap:8px!important;justify-content:center!important}
 header>span,header>a{font-size:30px!important}
 header nav{width:100%;justify-content:space-between;gap:8px!important;flex-wrap:nowrap!important;font-size:14px;white-space:nowrap}
-header nav a{padding:10px 0;text-decoration:none}header nav a:hover{text-decoration:underline;text-decoration-color:#A87945;text-underline-offset:6px}
+header nav a{position:relative;padding:10px 0;text-decoration:none!important}header nav a::after{content:"";position:absolute;left:0;right:0;bottom:3px;height:1px;background:#A87945;transform:scaleX(0);transform-origin:left;transition:transform .2s ease}header nav a:hover::after,header nav a:focus-visible::after{transform:scaleX(1)}header nav a:hover,header nav a:focus-visible{text-decoration:none!important}
 html{scroll-padding-top:120px}
 section{padding:48px 20px!important;gap:32px!important}
 section:not([id]){flex-direction:column;text-align:center;padding-top:24px!important}
