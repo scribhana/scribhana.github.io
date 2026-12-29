@@ -468,12 +468,12 @@ function pyqAdminImportNepCatalogue(token) {
     const response=UrlFetchApp.fetch('https://jmicoe.in/NEP.aspx?type='+type,{muteHttpExceptions:true,followRedirects:true});
     if(response.getResponseCode()!==200) throw new Error('Jamia catalogue could not be fetched for '+type+'.');
     const html=response.getContentText();
-    const table=(html.match(/<table[\\s\\S]*?<\\/table>/ig)||[]).find(t=>/Program\\s*\\/\\s*Deptt/i.test(t)&&/Prerequisite/i.test(t));
+    const table=(html.match(/<table[\s\S]*?<\/table>/ig)||[]).find(t=>/Program\s*\/\s*Deptt/i.test(t)&&/Prerequisite/i.test(t));
     if(!table) throw new Error('Could not read the '+type+' subject table from Jamia. No data was imported for this category.');
-    const rows=table.match(/<tr\\b[\\s\\S]*?<\\/tr>/ig)||[];
+    const rows=table.match(/<tr\b[\s\S]*?<\/tr>/ig)||[];
     rows.forEach(tr=>{
-      const cells=(tr.match(/<t[dh]\\b[\\s\\S]*?<\\/t[dh]>/ig)||[]).map(cell=>htmlCellText_(cell));
-      if(!cells.length||!/^\\d+$/.test(cells[0])) return;
+      const cells=(tr.match(/<t[dh]\b[\s\S]*?<\/t[dh]>/ig)||[]).map(cell=>htmlCellText_(cell));
+      if(!cells.length||!/^\d+$/.test(cells[0])) return;
       const minor=type==='Minor', offset=minor?1:0;
       const program=cells[1]||'', stream=minor?(cells[2]||''):'', base=minor?3:2;
       const sem=cells[base]||'', code=cells[base+1]||'', title=cells[base+2]||'';
@@ -490,10 +490,10 @@ function pyqAdminImportNepCatalogue(token) {
 }
 
 function htmlCellText_(html) {
-  return String(html||'').replace(/<br\\s*\\/?\\s*>/gi,' ').replace(/<[^>]*>/g,' ')
+  return String(html||'').replace(/<br\s*\/?\s*>/gi,' ').replace(/<[^>]*>/g,' ')
     .replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/&quot;/gi,'"').replace(/&#39;/gi,"'")
-    .replace(/&lt;/gi,'<').replace(/&gt;/gi,'>').replace(/&#(\\d+);/g,(m,n)=>String.fromCharCode(Number(n)))
-    .replace(/\\s+/g,' ').trim();
+    .replace(/&lt;/gi,'<').replace(/&gt;/gi,'>').replace(/&#(\d+);/g,(m,n)=>String.fromCharCode(Number(n)))
+    .replace(/\s+/g,' ').trim();
 }
 
 function pyqAdminPublish(token, ids) {
@@ -536,6 +536,7 @@ function publicPyqFeed_(e) {
     if(String(row[8])!=='Published') continue;
     out.push({id:String(row[0]),section:String(row[10]||'Major'),nepCategory:String(row[11]||''),program:String(row[12]||''),minorStream:String(row[13]||''),paperCode:String(row[14]||''),title:String(row[15]||''),prerequisite:String(row[16]||''),subjectType:String(row[17]||''),component:String(row[18]||''),maxIA:String(row[19]||''),maxUE:String(row[20]||''),total:String(row[21]||''),credit:String(row[22]||''),session:String(row[23]||''),department:String(row[1]),course:String(row[2]),semester:String(row[3]),subject:String(row[4]),year:String(row[5]),fileName:String(row[6]),previewUrl:'https://drive.google.com/file/d/'+encodeURIComponent(String(row[7]))+'/preview',downloadUrl:'https://drive.google.com/uc?export=download&id='+encodeURIComponent(String(row[7]))});
   }
-  const body=callback+'('+JSON.stringify({papers:out})+');';
+  const catalog=r.nep.getDataRange().getDisplayValues().slice(1).filter(x=>x[0]).map(x=>({id:x[0],session:x[1],category:x[2],program:x[3],stream:x[4],semester:x[5],code:x[6],title:x[7],prerequisite:x[8],subjectType:x[9],component:x[10],maxIA:x[11],maxUE:x[12],total:x[13],credit:x[14]}));
+  const body=callback+'('+JSON.stringify({papers:out,nepSubjects:catalog})+');';
   return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JAVASCRIPT);
 }
