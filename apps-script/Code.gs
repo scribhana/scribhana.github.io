@@ -2,6 +2,22 @@ const NOTIFY_EMAIL = 'scribhana@gmail.com';
 const ROOT_FOLDER_NAME = 'Scribhana Submissions';
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
+function doPost(e) {
+  try {
+    const raw = e && e.postData && e.postData.contents;
+    if (!raw) throw new Error('Empty submission.');
+    const data = JSON.parse(raw);
+    const result = saveSubmission(data);
+    return ContentService.createTextOutput(JSON.stringify(result))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({
+      ok: false,
+      error: err && err.message ? err.message : 'Submission failed.'
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('Scribhana secure submission bridge')
