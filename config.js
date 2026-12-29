@@ -1,2 +1,2 @@
 // Google Apps Script web app endpoint for Scribhana form submissions.
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw9mEZwENFDy-XK0N_zuZZNok7010rPMsPmmy7Li1bABi3E0XhIZ8qiFvlHY7TNRkJhUg/exec';
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec';
