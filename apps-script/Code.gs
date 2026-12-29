@@ -344,13 +344,19 @@ function getPyqResources_() {
     papers.appendRow(['ID','Department','Course','Semester','Subject','Exam Year','File Name','Drive File ID','Status','Uploaded At']);
     papers.setFrozenRows(1);
   }
+  let nep = ss.getSheetByName('NEP Subjects');
+  if (!nep) nep = ss.insertSheet('NEP Subjects');
+  if (!nep.getLastRow()) {
+    nep.appendRow(['Catalogue ID','Session','Category','Program / Department','Minor Stream','Semester','Paper Code','Title','Prerequisite','Subject Type','Component','Max IA','Max UE','Total','Credit']);
+    nep.setFrozenRows(1);
+  }
   let categories = ss.getSheetByName('Categories');
   if (!categories) categories = ss.insertSheet('Categories');
   if (!categories.getLastRow()) {
     categories.appendRow(['Type','Value']);
     categories.setFrozenRows(1);
   }
-  return {folder:folder,ss:ss,papers:papers,categories:categories};
+  return {folder:folder,ss:ss,papers:papers,categories:categories,nep:nep};
 }
 
 function pyqAdminInit(token) {
@@ -363,7 +369,9 @@ function pyqAdminInit(token) {
     const value = String(row[1] || '').trim();
     if (type && value) (categories[type] || (categories[type] = [])).push(value);
   });
-  return {categories:categories,items:pyqAdminList(token)};
+  const nr=r.nep.getDataRange().getDisplayValues().slice(1).filter(x=>x[0]);
+  const nepSubjects=nr.map(x=>({id:x[0],session:x[1],category:x[2],program:x[3],stream:x[4],semester:x[5],code:x[6],title:x[7],prerequisite:x[8],subjectType:x[9],component:x[10],maxIA:x[11],maxUE:x[12],total:x[13],credit:x[14]}));
+  return {categories:categories,items:pyqAdminList(token),nepSubjects:nepSubjects};
 }
 
 function pyqAdminSeedCategories(token, entries) {
@@ -394,7 +402,9 @@ function pyqAdminList(token) {
     id:String(row[0]),department:String(row[1]),course:String(row[2]),
     semester:String(row[3]),subject:String(row[4]),year:String(row[5]),
     fileName:String(row[6]),fileId:String(row[7]),status:String(row[8] || 'Draft'),
-    uploadedAt:row[9] instanceof Date ? row[9].toISOString() : String(row[9] || '')
+    uploadedAt:row[9] instanceof Date ? row[9].toISOString() : String(row[9] || ''),
+    section:String(row[10] || 'Major'),nepCategory:String(row[11] || ''),program:String(row[12] || ''),
+    minorStream:String(row[13] || ''),paperCode:String(row[14] || ''),title:String(row[15] || '')
   })).reverse();
 }
 
@@ -414,29 +424,76 @@ function pyqAdminAddCategory(token, type, value) {
 function pyqAdminUpload(token, payload) {
   requireAdmin_(token);
   if (!payload || !Array.isArray(payload.files) || !payload.files.length) throw new Error('Choose at least one PDF.');
-  const meta = payload.metadata || {};
-  const department=clean(meta.department,160), course=clean(meta.course,180),
-    semester=clean(meta.semester,80), year=clean(meta.year,12);
-  if (!department || !course || !semester || !/^\d{4}$/.test(year)) throw new Error('Choose a department, course and semester, and enter a four-digit examination year.');
-  const r=getPyqResources_(), lock=LockService.getScriptLock();
-  const created=[];
+  const meta=payload.metadata||{}, section=meta.section==='NEP'?'NEP':'Major';
+  const year=clean(meta.year,12);
+  if (!/^\\d{4}$/.test(year)) throw new Error('Enter a four-digit examination year.');
+  const r=getPyqResources_(), lock=LockService.getScriptLock(), created=[];
+  let details;
+  if(section==='NEP'){
+    const rows=r.nep.getDataRange().getDisplayValues();
+    const found=rows.slice(1).find(x=>String(x[0])===String(meta.nepId||''));
+    if(!found) throw new Error('Choose a subject from the imported NEP catalogue.');
+    details={department:found[3],course:'NEP',semester:'Semester '+found[5],subject:found[7],category:found[2],program:found[3],stream:found[4],code:found[6],title:found[7],prerequisite:found[8],subjectType:found[9],component:found[10],maxIA:found[11],maxUE:found[12],total:found[13],credit:found[14],session:found[1]};
+  } else {
+    details={department:clean(meta.department,160),course:clean(meta.course,180),semester:clean(meta.semester,80),subject:''};
+    if(!details.department||!details.course||!details.semester) throw new Error('Choose a department, course and semester.');
+  }
   lock.waitLock(20000);
   try {
-    payload.files.forEach(item => {
-      const name=safeFileName_(clean(item.name,180) || 'question-paper.pdf');
-      if (!/\.pdf$/i.test(name)) throw new Error('Only PDF files are accepted: '+name);
-      const encoded=String(item.data || '');
-      if (!encoded || encoded.length > Math.ceil(PYQ_MAX_FILE_BYTES*4/3)+8) throw new Error(name+' exceeds the 8 MB limit.');
+    payload.files.forEach(item=>{
+      const name=safeFileName_(clean(item.name,180)||'question-paper.pdf');
+      if(!/\\.pdf$/i.test(name)) throw new Error('Only PDF files are accepted: '+name);
+      const encoded=String(item.data||'');
+      if(!encoded||encoded.length>Math.ceil(PYQ_MAX_FILE_BYTES*4/3)+8) throw new Error(name+' exceeds the 8 MB limit.');
       const bytes=Utilities.base64Decode(encoded);
-      if (!bytes.length || bytes.length>PYQ_MAX_FILE_BYTES || !validFileSignature_(bytes,'pdf')) throw new Error(name+' is not a valid PDF or exceeds 8 MB.');
-      const file=r.folder.createFile(Utilities.newBlob(bytes,'application/pdf',name));
-      lockDownFile_(file);
+      if(!bytes.length||bytes.length>PYQ_MAX_FILE_BYTES||!validFileSignature_(bytes,'pdf')) throw new Error(name+' is not a valid PDF or exceeds 8 MB.');
+      const file=r.folder.createFile(Utilities.newBlob(bytes,'application/pdf',name));lockDownFile_(file);
       const id=Utilities.getUuid();
-      r.papers.appendRow([id,department,course,semester,'',year,name,file.getId(),'Draft',new Date()]);
+      const row=[id,details.department,details.course,details.semester,details.subject,year,name,file.getId(),'Draft',new Date(),section,details.category||'',details.program||'',details.stream||'',details.code||'',details.title||'',details.prerequisite||'',details.subjectType||'',details.component||'',details.maxIA||'',details.maxUE||'',details.total||'',details.credit||'',details.session||''];
+      r.papers.getRange(r.papers.getLastRow()+1,1,1,row.length).setValues([row]);
       created.push({id:id,name:name});
     });
   } finally { lock.releaseLock(); }
   return {ok:true,created:created};
+}
+
+// Imports Jamia's live NEP catalogue into the private library for searchable upload metadata.
+function pyqAdminImportNepCatalogue(token) {
+  requireAdmin_(token);
+  const r=getPyqResources_(), types=['Minor','MDC','AEC','SEC','VAC'], session='2026-27';
+  const existing=r.nep.getDataRange().getDisplayValues();
+  const seen=new Set(existing.slice(1).map(x=>[x[2],x[3],x[5],x[6],x[7]].join('|').toLowerCase()));
+  const additions=[];
+  types.forEach(type=>{
+    const response=UrlFetchApp.fetch('https://jmicoe.in/NEP.aspx?type='+type,{muteHttpExceptions:true,followRedirects:true});
+    if(response.getResponseCode()!==200) throw new Error('Jamia catalogue could not be fetched for '+type+'.');
+    const html=response.getContentText();
+    const table=(html.match(/<table[\\s\\S]*?<\\/table>/ig)||[]).find(t=>/Program\\s*\\/\\s*Deptt/i.test(t)&&/Prerequisite/i.test(t));
+    if(!table) throw new Error('Could not read the '+type+' subject table from Jamia. No data was imported for this category.');
+    const rows=table.match(/<tr\\b[\\s\\S]*?<\\/tr>/ig)||[];
+    rows.forEach(tr=>{
+      const cells=(tr.match(/<t[dh]\\b[\\s\\S]*?<\\/t[dh]>/ig)||[]).map(cell=>htmlCellText_(cell));
+      if(!cells.length||!/^\\d+$/.test(cells[0])) return;
+      const minor=type==='Minor', offset=minor?1:0;
+      const program=cells[1]||'', stream=minor?(cells[2]||''):'', base=minor?3:2;
+      const sem=cells[base]||'', code=cells[base+1]||'', title=cells[base+2]||'';
+      const prerequisite=cells[base+3]||'', subjectType=cells[base+4]||'', component=cells[base+5]||'';
+      const maxIA=cells[base+6]||'', maxUE=cells[base+7]||'', total=cells[base+8]||'', credit=cells[base+9]||'';
+      if(!program||!title||!sem) return;
+      const key=[type,program,sem,code,title].join('|').toLowerCase();
+      if(seen.has(key)) return; seen.add(key);
+      additions.push([Utilities.getUuid(),session,type,program,stream,sem,code,title,prerequisite,subjectType,component,maxIA,maxUE,total,credit]);
+    });
+  });
+  if(additions.length) r.nep.getRange(r.nep.getLastRow()+1,1,additions.length,15).setValues(additions);
+  return {ok:true,added:additions.length,total:r.nep.getLastRow()-1};
+}
+
+function htmlCellText_(html) {
+  return String(html||'').replace(/<br\\s*\\/?\\s*>/gi,' ').replace(/<[^>]*>/g,' ')
+    .replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/&quot;/gi,'"').replace(/&#39;/gi,"'")
+    .replace(/&lt;/gi,'<').replace(/&gt;/gi,'>').replace(/&#(\\d+);/g,(m,n)=>String.fromCharCode(Number(n)))
+    .replace(/\\s+/g,' ').trim();
 }
 
 function pyqAdminPublish(token, ids) {
@@ -477,7 +534,7 @@ function publicPyqFeed_(e) {
   for(let i=1;i<values.length;i++) {
     const row=values[i];
     if(String(row[8])!=='Published') continue;
-    out.push({id:String(row[0]),department:String(row[1]),course:String(row[2]),semester:String(row[3]),subject:String(row[4]),year:String(row[5]),fileName:String(row[6]),previewUrl:'https://drive.google.com/file/d/'+encodeURIComponent(String(row[7]))+'/preview',downloadUrl:'https://drive.google.com/uc?export=download&id='+encodeURIComponent(String(row[7]))});
+    out.push({id:String(row[0]),section:String(row[10]||'Major'),nepCategory:String(row[11]||''),program:String(row[12]||''),minorStream:String(row[13]||''),paperCode:String(row[14]||''),title:String(row[15]||''),prerequisite:String(row[16]||''),subjectType:String(row[17]||''),component:String(row[18]||''),maxIA:String(row[19]||''),maxUE:String(row[20]||''),total:String(row[21]||''),credit:String(row[22]||''),session:String(row[23]||''),department:String(row[1]),course:String(row[2]),semester:String(row[3]),subject:String(row[4]),year:String(row[5]),fileName:String(row[6]),previewUrl:'https://drive.google.com/file/d/'+encodeURIComponent(String(row[7]))+'/preview',downloadUrl:'https://drive.google.com/uc?export=download&id='+encodeURIComponent(String(row[7]))});
   }
   const body=callback+'('+JSON.stringify({papers:out})+');';
   return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JAVASCRIPT);
