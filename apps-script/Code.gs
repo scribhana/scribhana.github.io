@@ -84,11 +84,16 @@ function saveSubmission(data) {
     'Type: ' + (kind === 'writer' ? 'Writer application' : 'Order request'),
     'Name: ' + name,
     'Contact: ' + contact,
-    'College: ' + record.college,
-    'Work type: ' + record.workType,
-    'Subject/file name: ' + record.subject,
-    'Deadline: ' + record.deadline,
-    'Requirements: ' + record.details,
+    ...(kind === 'writer'
+      ? [
+          'College: ' + record.college
+        ]
+      : [
+          'Work type: ' + record.workType,
+          'Subject/file name: ' + record.subject,
+          'Deadline: ' + record.deadline,
+          'Requirements: ' + record.details
+        ]),
     'Uploaded file: ' + (fileName || 'No file attached'),
     'Private Drive file: ' + (fileUrl || 'N/A'),
     'Status: Pending'
