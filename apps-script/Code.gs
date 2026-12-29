@@ -303,3 +303,12 @@ function secureExistingSubmissionFiles() {
   Logger.log('Secured ' + secured + ' existing submission files.');
   return secured;
 }
+
+
+// Temporary setup helper for the PYQ library.
+// Run from the Apps Script editor; it does not change existing submissions.
+function showPyqStorageAccessEmail() {
+  const email = Session.getEffectiveUser().getEmail();
+  Logger.log('Share the PYQ Drive folder with this Google account as Editor: ' + (email || '[email unavailable]'));
+  return email;
+}
