@@ -1,6 +1,19 @@
 const NOTIFY_EMAIL = 'scribhana@gmail.com';
 const ROOT_FOLDER_NAME = 'Scribhana Submissions';
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const SHEET_PROPERTY = 'SCRIBHANA_SUBMISSIONS_SHEET_ID';
+const ADMIN_PASSWORD_PROPERTY = 'SCRIBHANA_ADMIN_PASSWORD';
+
+function doGet(e) {
+  if (e && e.parameter && e.parameter.view === 'admin') {
+    return HtmlService.createHtmlOutputFromFile('Admin')
+      .setTitle('Scribhana Admin')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  }
+  return HtmlService.createHtmlOutputFromFile('Index')
+    .setTitle('Scribhana secure submission bridge')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
 
 function doPost(e) {
   try {
@@ -16,12 +29,6 @@ function doPost(e) {
       error: err && err.message ? err.message : 'Submission failed.'
     })).setMimeType(ContentService.MimeType.JSON);
   }
-}
-
-function doGet() {
-  return HtmlService.createHtmlOutputFromFile('Index')
-    .setTitle('Scribhana secure submission bridge')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
 function saveSubmission(data) {
@@ -53,6 +60,23 @@ function saveSubmission(data) {
     fileUrl = file.getUrl();
   }
 
+  const record = {
+    id: Utilities.getUuid(),
+    submittedAt: new Date(),
+    type: kind,
+    name: name,
+    contact: contact,
+    college: clean(data.college, 180),
+    workType: clean(data.workType, 120),
+    subject: clean(data.subject, 240),
+    deadline: clean(data.deadline, 80),
+    details: clean(data.details, 3000),
+    fileName: fileName,
+    fileUrl: fileUrl,
+    status: 'Pending'
+  };
+  appendSubmission_(record);
+
   const subject = kind === 'writer' ? 'New Scribhana writer application' : 'New Scribhana order request';
   const lines = [
     'A new submission was received on Scribhana.',
@@ -60,13 +84,14 @@ function saveSubmission(data) {
     'Type: ' + (kind === 'writer' ? 'Writer application' : 'Order request'),
     'Name: ' + name,
     'Contact: ' + contact,
-    'College: ' + clean(data.college, 180),
-    'Work type: ' + clean(data.workType, 120),
-    'Subject/file name: ' + clean(data.subject, 240),
-    'Deadline: ' + clean(data.deadline, 80),
-    'Requirements: ' + clean(data.details, 3000),
+    'College: ' + record.college,
+    'Work type: ' + record.workType,
+    'Subject/file name: ' + record.subject,
+    'Deadline: ' + record.deadline,
+    'Requirements: ' + record.details,
     'Uploaded file: ' + (fileName || 'No file attached'),
-    'Private Drive file: ' + (fileUrl || 'N/A')
+    'Private Drive file: ' + (fileUrl || 'N/A'),
+    'Status: Pending'
   ];
   let emailSent = true;
   try {
@@ -75,6 +100,97 @@ function saveSubmission(data) {
     emailSent = false;
   }
   return {ok: true, fileUrl: fileUrl, emailSent: emailSent};
+}
+
+function appendSubmission_(r) {
+  const sheet = getSubmissionsSheet_();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    sheet.appendRow([
+      r.id, r.submittedAt, r.type, r.name, r.contact, r.college,
+      r.workType, r.subject, r.deadline, r.details, r.fileName,
+      r.fileUrl, r.status
+    ]);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getSubmissionsSheet_() {
+  const props = PropertiesService.getScriptProperties();
+  let id = props.getProperty(SHEET_PROPERTY);
+  let ss;
+  if (id) {
+    try { ss = SpreadsheetApp.openById(id); } catch (err) { id = ''; }
+  }
+  if (!id) {
+    ss = SpreadsheetApp.create('Scribhana Submissions');
+    props.setProperty(SHEET_PROPERTY, ss.getId());
+  }
+  let sheet = ss.getSheetByName('Submissions');
+  if (!sheet) sheet = ss.insertSheet('Submissions');
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow([
+      'Submission ID','Submitted At','Type','Name','Contact','College',
+      'Work Type','Subject','Deadline','Requirements','File Name',
+      'Drive File URL','Status'
+    ]);
+    sheet.setFrozenRows(1);
+    sheet.getRange(1, 1, 1, 13).setFontWeight('bold');
+  }
+  return sheet;
+}
+
+function adminLogin(password) {
+  const expected = PropertiesService.getScriptProperties().getProperty(ADMIN_PASSWORD_PROPERTY);
+  if (!expected) throw new Error('Admin password is not configured yet. Set SCRIBHANA_ADMIN_PASSWORD in Apps Script Project Settings > Script properties.');
+  if (String(password || '') !== expected) throw new Error('Incorrect password.');
+  const token = Utilities.getUuid() + Utilities.getUuid();
+  CacheService.getScriptCache().put('scribhana_admin_' + token, 'valid', 21600);
+  return {token: token};
+}
+
+function requireAdmin_(token) {
+  if (!token || CacheService.getScriptCache().get('scribhana_admin_' + token) !== 'valid') {
+    throw new Error('Your admin session has expired. Please log in again.');
+  }
+}
+
+function adminListSubmissions(token) {
+  requireAdmin_(token);
+  const sheet = getSubmissionsSheet_();
+  const values = sheet.getDataRange().getValues();
+  if (values.length < 2) return [];
+  return values.slice(1).map(row => ({
+    id: String(row[0]),
+    submittedAt: row[1] instanceof Date ? row[1].toISOString() : String(row[1]),
+    type: String(row[2] || ''),
+    name: String(row[3] || ''),
+    contact: String(row[4] || ''),
+    college: String(row[5] || ''),
+    workType: String(row[6] || ''),
+    subject: String(row[7] || ''),
+    deadline: String(row[8] || ''),
+    details: String(row[9] || ''),
+    fileName: String(row[10] || ''),
+    fileUrl: String(row[11] || ''),
+    status: String(row[12] || 'Pending')
+  })).reverse();
+}
+
+function adminUpdateStatus(token, id, status) {
+  requireAdmin_(token);
+  if (!['Pending', 'Completed'].includes(status)) throw new Error('Invalid status.');
+  const sheet = getSubmissionsSheet_();
+  const values = sheet.getDataRange().getValues();
+  for (let i = 1; i < values.length; i++) {
+    if (String(values[i][0]) === String(id)) {
+      sheet.getRange(i + 1, 13).setValue(status);
+      return {ok: true};
+    }
+  }
+  throw new Error('Submission not found.');
 }
 
 function clean(value, max) {
