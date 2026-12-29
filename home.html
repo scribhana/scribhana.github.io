@@ -147,3 +147,11 @@ document.getElementById('thanks').showModal();if(marked)history.replaceState(nul
 const nav=performance.getEntriesByType('navigation')[0];thank(nav&&nav.type==='back_forward');
 })();
 </script></body></html>
+/* Final mobile hero spacing fix: keep Services close to the CTA */
+@media (max-width:700px){
+  body>main>section:first-child,main>section:first-child{padding-bottom:0!important;gap:0!important;margin-bottom:0!important}
+  main>section:first-child .cta{margin:0!important;padding:0!important;gap:8px!important}
+  main>section:first-child .cta .btn{margin:0!important}
+  #services{padding-top:0!important;margin-top:0!important}
+  #services>h2{margin-top:0!important}
+}
