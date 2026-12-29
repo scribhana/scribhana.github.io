@@ -54,8 +54,11 @@ function saveSubmission(data) {
     if (kind === 'writer' && ext !== 'pdf') throw new Error('Writer samples must be PDF files.');
     const blob = Utilities.newBlob(bytes, mimeType, originalName);
     const root = getOrCreateFolder(ROOT_FOLDER_NAME);
+    lockDownFolder_(root);
     const folder = getOrCreateChildFolder(root, kind === 'writer' ? 'Writer Applications' : 'Orders');
+    lockDownFolder_(folder);
     const file = folder.createFile(blob);
+    lockDownFile_(file);
     fileName = file.getName();
     fileUrl = file.getUrl();
   }
@@ -222,4 +225,43 @@ function getOrCreateFolder(name) {
 function getOrCreateChildFolder(parent, name) {
   const folders = parent.getFoldersByName(name);
   return folders.hasNext() ? folders.next() : parent.createFolder(name);
+}
+
+
+function lockDownFolder_(folder) {
+  folder.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
+  folder.getEditors().forEach(user => folder.removeEditor(user));
+  folder.getViewers().forEach(user => folder.removeViewer(user));
+}
+
+function lockDownFile_(file) {
+  file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
+  file.setShareableByEditors(false);
+  file.getEditors().forEach(user => file.removeEditor(user));
+  file.getViewers().forEach(user => file.removeViewer(user));
+}
+
+// Run this once from the Apps Script editor to secure files already submitted.
+function secureExistingSubmissionFiles() {
+  const sheet = getSubmissionsSheet_();
+  const values = sheet.getDataRange().getValues();
+  let secured = 0;
+  for (let i = 1; i < values.length; i++) {
+    const fileUrl = String(values[i][11] || '');
+    if (!fileUrl) continue;
+    const match = fileUrl.match(/[-\\w]{25,}/);
+    if (!match) continue;
+    const file = DriveApp.getFileById(match[0]);
+    lockDownFile_(file);
+    secured++;
+  }
+
+  const root = getOrCreateFolder(ROOT_FOLDER_NAME);
+  lockDownFolder_(root);
+  ['Writer Applications', 'Orders'].forEach(name => {
+    const folders = root.getFoldersByName(name);
+    while (folders.hasNext()) lockDownFolder_(folders.next());
+  });
+  Logger.log('Secured ' + secured + ' existing submission files.');
+  return secured;
 }
