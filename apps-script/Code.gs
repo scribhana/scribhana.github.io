@@ -442,7 +442,7 @@ function pyqAdminUpload(token, payload) {
   try {
     payload.files.forEach(item=>{
       const name=safeFileName_(clean(item.name,180)||'question-paper.pdf');
-      if(!/\\.pdf$/i.test(name)) throw new Error('Only PDF files are accepted: '+name);
+      if(!/\.pdf$/i.test(name)) throw new Error('Only PDF files are accepted: '+name);
       const encoded=String(item.data||'');
       if(!encoded||encoded.length>Math.ceil(PYQ_MAX_FILE_BYTES*4/3)+8) throw new Error(name+' exceeds the 8 MB limit.');
       const bytes=Utilities.base64Decode(encoded);
