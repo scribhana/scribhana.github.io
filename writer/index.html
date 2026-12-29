@@ -66,10 +66,10 @@ up.onchange=()=>{const f=up.files[0];const ext=f&&f.name.split('.').pop().toLowe
   const field=document.getElementById('wcontact');
   if(!field)return;
   const wrap=field.closest('.contact-input');
-  const emailPattern=/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/;
+  const emailPattern=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   function update(){
     const value=field.value.trim();
-    const phoneMode=/^\\d*$/.test(value) && value.length>0;
+    const phoneMode=/^\d*$/.test(value) && value.length>0;
     wrap.classList.toggle('has-phone',phoneMode);
     field.setCustomValidity(!value?'Please enter a phone number or email address.':phoneMode?(value.length===10?'':'Enter a 10-digit phone number.'):(emailPattern.test(value)?'':'Enter a valid email address.'));
     if(phoneMode)field.setAttribute('inputmode','numeric');else field.setAttribute('inputmode','email');
