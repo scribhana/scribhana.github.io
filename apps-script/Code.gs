@@ -47,25 +47,26 @@ function saveSubmission(data) {
   const kind = data.kind === 'writer' ? 'writer' : data.kind === 'order' ? 'order' : '';
   if (!kind) throw new Error('Invalid submission type.');
 
-  const name = clean(data.name, 120);
+  const name = clean(data.name, 100);
   const contact = clean(data.contact, 180);
-  if (!name || !contact) throw new Error('Please provide your name and contact details.');
+  if (!/^[A-Za-z ]{1,100}$/.test(name)) throw new Error('Name must contain English letters and spaces only (maximum 100 characters).');
+  if (!contact) throw new Error('Please provide your contact details.');
   enforceSubmissionRateLimit_(contact);
 
   let fileUrl = '';
   let fileName = '';
   if (data.file && data.file.data) {
-    const originalName = safeFileName_(clean(data.file.name, 180) || 'attachment');
+    const originalName = safeFileName_(clean(data.file.name, 100) || 'attachment', 100);
+    if (String(data.file.name || '').length > 100) throw new Error('File name must be 100 characters or fewer.');
     const encoded = String(data.file.data || '');
     if (!encoded || encoded.length > Math.ceil(MAX_FILE_BYTES * 4 / 3) + 8) throw new Error('File is larger than 10 MB or invalid.');
     const ext = originalName.includes('.') ? originalName.split('.').pop().toLowerCase() : '';
-    const allowed = ['pdf','png','jpg','jpeg','webp','doc','docx'];
-    if (!allowed.includes(ext)) throw new Error('This file type is not supported.');
-    if (kind === 'writer' && ext !== 'pdf') throw new Error('Writer samples must be PDF files.');
+    const allowed = ['pdf','doc','docx','png','jpg','jpeg','ppt','pptx'];
+    if (!allowed.includes(ext)) throw new Error('Only PDF, DOC, DOCX, PNG, JPG, JPEG, PPT and PPTX files are allowed.');
     let bytes;
     try { bytes = Utilities.base64Decode(encoded); } catch (err) { throw new Error('The uploaded file is invalid.'); }
     if (!bytes.length || bytes.length > MAX_FILE_BYTES || !validFileSignature_(bytes, ext)) throw new Error('The file content does not match its file type, or it is larger than 10 MB.');
-    const mimeTypes = {pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'};
+    const mimeTypes = {pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',ppt:'application/vnd.ms-powerpoint',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation'};
     const blob = Utilities.newBlob(bytes, mimeTypes[ext], originalName);
     const root = getOrCreateFolder(ROOT_FOLDER_NAME);
     lockDownFolder_(root);
@@ -244,15 +245,23 @@ function validFileSignature_(bytes, ext) {
   if (ext === 'jpg' || ext === 'jpeg') return starts([255,216,255]);
   if (ext === 'webp') return b.length >= 12 && starts([82,73,70,70]) && b.slice(8,12).join(',') === '87,69,66,80';
   if (ext === 'doc') return starts([208,207,17,224,161,177,26,225]);
-  if (ext === 'docx') return starts([80,75,3,4]) || starts([80,75,5,6]) || starts([80,75,7,8]);
+  if (ext === 'docx' || ext === 'pptx') {
+    if (!(starts([80,75,3,4]) || starts([80,75,5,6]) || starts([80,75,7,8]))) return false;
+    try {
+      const parts = Utilities.unzip(Utilities.newBlob(bytes));
+      const names = parts.map(part => part.getName());
+      return ext === 'docx' ? names.includes('word/document.xml') : names.includes('ppt/presentation.xml');
+    } catch (err) { return false; }
+  }
+  if (ext === 'ppt') return starts([208,207,17,224,161,177,26,225]);
   return false;
 }
 
-function safeFileName_(name) {
+function safeFileName_(name, maxLength) {
   return Array.from(String(name)).map(ch => {
     const n = ch.charCodeAt(0);
     return ch === '/' || ch === String.fromCharCode(92) || n < 32 ? '_' : ch;
-  }).join('').slice(0, 180);
+  }).join('').slice(0, Number(maxLength) || 180);
 }
 
 function sheetSafe_(value) {
