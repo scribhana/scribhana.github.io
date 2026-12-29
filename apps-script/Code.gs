@@ -40,19 +40,23 @@ function saveSubmission(data) {
   const name = clean(data.name, 120);
   const contact = clean(data.contact, 180);
   if (!name || !contact) throw new Error('Please provide your name and contact details.');
+  enforceSubmissionRateLimit_(contact);
 
   let fileUrl = '';
   let fileName = '';
   if (data.file && data.file.data) {
-    const originalName = clean(data.file.name, 180) || 'attachment';
-    const mimeType = clean(data.file.type, 120) || 'application/octet-stream';
-    const bytes = Utilities.base64Decode(String(data.file.data));
-    if (bytes.length > MAX_FILE_BYTES) throw new Error('File is larger than 10 MB.');
+    const originalName = (clean(data.file.name, 180) || 'attachment').replace(/[\\\\/\\u0000-\\u001f]/g, '_');
+    const encoded = String(data.file.data || '').replace(/\\s/g, '');
+    if (!encoded || encoded.length > Math.ceil(MAX_FILE_BYTES * 4 / 3) + 8) throw new Error('File is larger than 10 MB or invalid.');
     const ext = originalName.includes('.') ? originalName.split('.').pop().toLowerCase() : '';
     const allowed = ['pdf','png','jpg','jpeg','webp','doc','docx'];
     if (!allowed.includes(ext)) throw new Error('This file type is not supported.');
     if (kind === 'writer' && ext !== 'pdf') throw new Error('Writer samples must be PDF files.');
-    const blob = Utilities.newBlob(bytes, mimeType, originalName);
+    let bytes;
+    try { bytes = Utilities.base64Decode(encoded); } catch (err) { throw new Error('The uploaded file is invalid.'); }
+    if (!bytes.length || bytes.length > MAX_FILE_BYTES || !validFileSignature_(bytes, ext)) throw new Error('The file content does not match its file type, or it is larger than 10 MB.');
+    const mimeTypes = {pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'};
+    const blob = Utilities.newBlob(bytes, mimeTypes[ext], originalName);
     const root = getOrCreateFolder(ROOT_FOLDER_NAME);
     lockDownFolder_(root);
     const folder = getOrCreateChildFolder(root, kind === 'writer' ? 'Writer Applications' : 'Orders');
@@ -116,8 +120,8 @@ function appendSubmission_(r) {
   lock.waitLock(20000);
   try {
     sheet.appendRow([
-      r.id, r.submittedAt, r.type, r.name, r.contact, r.college,
-      r.workType, r.subject, r.deadline, r.details, r.fileName,
+      r.id, r.submittedAt, r.type, sheetSafe_(r.name), sheetSafe_(r.contact), sheetSafe_(r.college),
+      sheetSafe_(r.workType), sheetSafe_(r.subject), sheetSafe_(r.deadline), sheetSafe_(r.details), sheetSafe_(r.fileName),
       r.fileUrl, r.status
     ]);
   } finally {
@@ -200,7 +204,7 @@ function adminUpdateStatus(token, id, status) {
       // When marked Completed, move its uploaded file to Google Drive trash.
       // Keep the submission record, but remove the now-unneeded file link.
       if (status === 'Completed' && fileUrl) {
-        const match = fileUrl.match(/[-\\w]{25,}/);
+        const match = fileUrl.match(/[-\w]{25,}/);
         if (!match) throw new Error('Could not identify the uploaded Drive file.');
         DriveApp.getFileById(match[0]).setTrashed(true);
         sheet.getRange(row, 11, 1, 2).clearContent();
@@ -211,6 +215,32 @@ function adminUpdateStatus(token, id, status) {
     }
   }
   throw new Error('Submission not found.');
+}
+
+function enforceSubmissionRateLimit_(contact) {
+  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(contact).toLowerCase());
+  const key = 'scribhana_rate_' + Utilities.base64EncodeWebSafe(digest).slice(0, 32);
+  const cache = CacheService.getScriptCache();
+  const count = Number(cache.get(key) || 0);
+  if (count >= 5) throw new Error('Too many submissions from these contact details. Please try again later.');
+  cache.put(key, String(count + 1), 600);
+}
+
+function validFileSignature_(bytes, ext) {
+  const b = bytes.map(value => value & 255);
+  const starts = values => values.every((value, index) => b[index] === value);
+  if (ext === 'pdf') return starts([37,80,68,70,45]);
+  if (ext === 'png') return starts([137,80,78,71,13,10,26,10]);
+  if (ext === 'jpg' || ext === 'jpeg') return starts([255,216,255]);
+  if (ext === 'webp') return b.length >= 12 && starts([82,73,70,70]) && b.slice(8,12).join(',') === '87,69,66,80';
+  if (ext === 'doc') return starts([208,207,17,224,161,177,26,225]);
+  if (ext === 'docx') return starts([80,75,3,4]) || starts([80,75,5,6]) || starts([80,75,7,8]);
+  return false;
+}
+
+function sheetSafe_(value) {
+  const text = String(value == null ? '' : value);
+  return /^[\\s\\u0000-\\u0020]*[=+@-]/.test(text) ? "'" + text : text;
 }
 
 function clean(value, max) {
@@ -249,7 +279,7 @@ function secureExistingSubmissionFiles() {
   for (let i = 1; i < values.length; i++) {
     const fileUrl = String(values[i][11] || '');
     if (!fileUrl) continue;
-    const match = fileUrl.match(/[-\\w]{25,}/);
+    const match = fileUrl.match(/[-\w]{25,}/);
     if (!match) continue;
     const file = DriveApp.getFileById(match[0]);
     lockDownFile_(file);
