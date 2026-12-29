@@ -366,6 +366,25 @@ function pyqAdminInit(token) {
   return {categories:categories,items:pyqAdminList(token)};
 }
 
+function pyqAdminSeedCategories(token, entries) {
+  requireAdmin_(token);
+  if (!Array.isArray(entries)) throw new Error('Invalid category list.');
+  const allowed = ['Department','Course','Semester','Subject'];
+  const sheet = getPyqResources_().categories;
+  const existing = sheet.getDataRange().getDisplayValues().slice(1);
+  const seen = new Set(existing.map(r => String(r[0])+'|'+String(r[1]).toLowerCase()));
+  const additions = [];
+  entries.forEach(item => {
+    const type = String(item && item.type || '').trim();
+    const value = clean(item && item.value, 180);
+    if (!allowed.includes(type) || !value) return;
+    const key = type+'|'+value.toLowerCase();
+    if (!seen.has(key)) { seen.add(key); additions.push([type,value]); }
+  });
+  if (additions.length) sheet.getRange(sheet.getLastRow()+1,1,additions.length,2).setValues(additions);
+  return {added:additions.length};
+}
+
 function pyqAdminList(token) {
   requireAdmin_(token);
   const r = getPyqResources_();
