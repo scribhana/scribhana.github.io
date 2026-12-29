@@ -47,17 +47,23 @@ function saveSubmission(data) {
   const kind = data.kind === 'writer' ? 'writer' : data.kind === 'order' ? 'order' : '';
   if (!kind) throw new Error('Invalid submission type.');
 
-  const name = clean(data.name, 100);
-  const contact = clean(data.contact, 180);
-  if (!/^[A-Za-z ]{1,100}$/.test(name)) throw new Error('Name must contain English letters and spaces only (maximum 100 characters).');
-  if (!contact) throw new Error('Please provide your contact details.');
+  const rawName = String(data.name || '').trim();
+  if (rawName.length > 50) throw new Error('Name must be 50 characters or fewer.');
+  const name = clean(rawName, 50);
+  let contact = clean(data.contact, 254);
+  if (!/^[A-Za-z ]{1,50}$/.test(name)) throw new Error('Name must contain English letters and spaces only (maximum 50 characters).');
+  if (/^\d{10}$/.test(contact)) {
+    contact = '+91' + contact;
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact)) {
+    throw new Error('Enter a valid 10-digit Indian phone number or a valid email address.');
+  }
   enforceSubmissionRateLimit_(contact);
 
   let fileUrl = '';
   let fileName = '';
   if (data.file && data.file.data) {
-    const originalName = safeFileName_(clean(data.file.name, 100) || 'attachment', 100);
-    if (String(data.file.name || '').length > 100) throw new Error('File name must be 100 characters or fewer.');
+    if (String(data.file.name || '').length > 50) throw new Error('File name must be 50 characters or fewer.');
+    const originalName = safeFileName_(clean(data.file.name, 50) || 'attachment', 50);
     const encoded = String(data.file.data || '');
     if (!encoded || encoded.length > Math.ceil(MAX_FILE_BYTES * 4 / 3) + 8) throw new Error('File is larger than 10 MB or invalid.');
     const ext = originalName.includes('.') ? originalName.split('.').pop().toLowerCase() : '';
@@ -87,7 +93,7 @@ function saveSubmission(data) {
     college: clean(data.college, 180),
     workType: clean(data.workType, 120),
     subject: clean(data.subject, 240),
-    deadline: clean(data.deadline, 80),
+    deadline: validateDeadline_(data.deadline),
     details: clean(data.details, 3000),
     fileName: fileName,
     fileUrl: fileUrl,
@@ -226,6 +232,23 @@ function adminUpdateStatus(token, id, status) {
     }
   }
   throw new Error('Submission not found.');
+}
+
+
+function validateDeadline_(value) {
+  const deadline = String(value || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(deadline)) throw new Error('Choose a valid deadline.');
+  const parts = deadline.split('-').map(Number);
+  const chosen = new Date(parts[0], parts[1] - 1, parts[2]);
+  if (chosen.getFullYear() !== parts[0] || chosen.getMonth() !== parts[1] - 1 || chosen.getDate() !== parts[2]) {
+    throw new Error('Choose a valid deadline.');
+  }
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const latest = new Date(today);
+  latest.setFullYear(latest.getFullYear() + 1);
+  if (chosen < today || chosen > latest) throw new Error('Deadline must be between today and one year from today.');
+  return deadline;
 }
 
 function enforceSubmissionRateLimit_(contact) {
