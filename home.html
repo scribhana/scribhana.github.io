@@ -107,6 +107,15 @@ header nav a:hover::after,header nav a:focus-visible::after{transform:scaleX(1)}
   header nav a{font-size:12px!important}
   main>section,section{padding-left:14px!important;padding-right:14px!important}
 }
+
+/* Tighten only the mobile space after the hero buttons */
+@media (max-width:700px){
+  main>section:first-child{padding-bottom:4px!important}
+  #services{padding-top:4px!important;margin-top:0!important}
+  #services>h2{margin-top:0!important}
+  main>section:first-child .cta{margin-bottom:0!important;padding-bottom:0!important}
+}
+
 </style></head>
 <body style="background:#F5F0E6;color:#242321;font-family:'DM Sans',sans-serif;font-size:18px"><div id="bar" aria-hidden="true"></div><header style="width:100%;max-width:none;margin:0;padding:28px max(24px,calc((100% - 1120px)/2 + 24px));display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:20px;border-bottom:1px solid #DED3C1">
 <a href="/home.html" style="font:600 36px 'Cormorant Garamond',serif;text-decoration:none">Scribhana</a>
