@@ -45,8 +45,8 @@ function saveSubmission(data) {
   let fileUrl = '';
   let fileName = '';
   if (data.file && data.file.data) {
-    const originalName = (clean(data.file.name, 180) || 'attachment').replace(/[\\\\/\\u0000-\\u001f]/g, '_');
-    const encoded = String(data.file.data || '').replace(/\\s/g, '');
+    const originalName = safeFileName_(clean(data.file.name, 180) || 'attachment');
+    const encoded = String(data.file.data || '');
     if (!encoded || encoded.length > Math.ceil(MAX_FILE_BYTES * 4 / 3) + 8) throw new Error('File is larger than 10 MB or invalid.');
     const ext = originalName.includes('.') ? originalName.split('.').pop().toLowerCase() : '';
     const allowed = ['pdf','png','jpg','jpeg','webp','doc','docx'];
@@ -238,9 +238,17 @@ function validFileSignature_(bytes, ext) {
   return false;
 }
 
+function safeFileName_(name) {
+  return Array.from(String(name)).map(ch => {
+    const n = ch.charCodeAt(0);
+    return ch === '/' || ch === String.fromCharCode(92) || n < 32 ? '_' : ch;
+  }).join('').slice(0, 180);
+}
+
 function sheetSafe_(value) {
   const text = String(value == null ? '' : value);
-  return /^[\\s\\u0000-\\u0020]*[=+@-]/.test(text) ? "'" + text : text;
+  const first = text.trimStart().charAt(0);
+  return '=+-@'.includes(first) ? "'" + text : text;
 }
 
 function clean(value, max) {
