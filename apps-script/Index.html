@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+<head><base target="_top"><meta charset="utf-8"></head>
+<body>
+<script>
+(function () {
+  const parentWindow = window.parent;
+  function send(message) { parentWindow.postMessage(message, '*'); }
+  window.addEventListener('message', function (event) {
+    const message = event.data;
+    if (!message || message.type !== 'scribhana-submit' || !message.id) return;
+    google.script.run
+      .withSuccessHandler(function (result) {
+        send({type: 'scribhana-result', id: message.id, result: result});
+      })
+      .withFailureHandler(function (error) {
+        send({type: 'scribhana-result', id: message.id, error: error && error.message ? error.message : 'Submission failed.'});
+      })
+      .saveSubmission(message.payload);
+  });
+  send({type: 'scribhana-ready'});
+})();
+</script>
+</body>
+</html>
