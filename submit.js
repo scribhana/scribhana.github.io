@@ -33,6 +33,12 @@
         if (file && file.size > 10 * 1024 * 1024) {
           throw new Error('Please choose a file under 10 MB.');
         }
+        if (file && file.name.length > 100) throw new Error('File name must be 100 characters or fewer.');
+        if (file && !/\\.(pdf|doc|docx|png|jpe?g|ppt|pptx)$/i.test(file.name)) {
+          throw new Error('Only PDF, DOC, DOCX, PNG, JPG, JPEG, PPT and PPTX files are allowed.');
+        }
+        const submittedName = value(prefix + 'name').trim();
+        if (!/^[A-Za-z ]{1,100}$/.test(submittedName)) throw new Error('Name must contain English letters and spaces only (maximum 100 characters).');
 
         const payload = {
           kind: isWriter ? 'writer' : 'order',
