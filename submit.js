@@ -1,21 +1,72 @@
-// Sends the order / writer forms to your Google Sheet. Does nothing until config.js has a URL.
-if (SCRIPT_URL) document.querySelectorAll('form.s').forEach(f => f.addEventListener('submit', async e => {
-  e.preventDefault();
-  const btn = f.querySelector('[type=submit]'), msg = f.querySelector('[role=status]');
-  const val = id => (document.getElementById(id) || {}).value || '';
-  const writer = !!document.getElementById('wname'), p = writer ? 'w' : 'o';
-  btn.disabled = true; msg.textContent = 'Sending…';
-  try {
-    const file = f.querySelector('[type=file]').files[0];
-    const data = { action: 'submit', kind: writer ? 'writer' : 'order', name: val(p + 'name'), contact: val(p + 'contact'),
-      type: val('otype'), subject: val('osub'), deadline: val('odate'), details: val('oreq'), college: val('wcollege') };
-    if (file) data.file = { name: file.name, type: file.type, data: await new Promise((ok, no) => {
-      const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = no; r.readAsDataURL(file); }) };
-    const res = await (await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(data) })).json();
-    if (!res.ok) throw 0;
-    f.reset(); f.dispatchEvent(new Event('input')); msg.textContent = '';
-    document.getElementById('thanks').showModal();
-  } catch (err) { msg.textContent = 'Not sent. Check your connection and try again, or email scribhana@gmail.com.'; }
-  try { sessionStorage.removeItem('sent'); } catch (err) {}
-  btn.disabled = false;
-}));
+// Sends Scribhana form data directly to the Apps Script POST endpoint.
+// The browser keeps the visitor on Scribhana; files are stored in Drive by Apps Script.
+(function () {
+  if (typeof SCRIPT_URL === 'undefined' || !SCRIPT_URL) return;
+
+  function readFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve({
+        name: file.name,
+        type: file.type || 'application/octet-stream',
+        data: String(reader.result).split(',')[1]
+      });
+      reader.onerror = () => reject(new Error('Could not read the selected file.'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  document.querySelectorAll('form.s:not([data-email-submit])').forEach(form => {
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = form.querySelector('[type=submit]');
+      const status = form.querySelector('[role=status]');
+      const value = id => (document.getElementById(id) || {}).value || '';
+      const isWriter = !!document.getElementById('wname');
+      const prefix = isWriter ? 'w' : 'o';
+      button.disabled = true;
+      status.textContent = 'Sending securely to Google Drive…';
+
+      try {
+        const input = form.querySelector('input[type=file]');
+        const file = input && input.files && input.files[0];
+        if (file && file.size > 10 * 1024 * 1024) {
+          throw new Error('Please choose a file under 10 MB.');
+        }
+
+        const payload = {
+          kind: isWriter ? 'writer' : 'order',
+          name: value(prefix + 'name'),
+          contact: value(prefix + 'contact'),
+          college: value('wcollege'),
+          workType: value('otype'),
+          subject: value('osub'),
+          deadline: value('odate'),
+          details: value('oreq'),
+          website: value(isWriter ? 'wwebsite' : 'owebsite')
+        };
+        if (file) payload.file = await readFile(file);
+
+        // text/plain is a CORS-safelisted content type, so this avoids a preflight.
+        // no-cors intentionally makes the response unreadable, but the POST reaches Apps Script.
+        await fetch(SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: {'Content-Type': 'text/plain;charset=UTF-8'},
+          body: JSON.stringify(payload)
+        });
+
+        form.reset();
+        form.dispatchEvent(new Event('input', {bubbles: true}));
+        status.textContent = 'Your request was sent from this browser, but this page cannot verify that Google accepted it. If you do not hear from Scribhana, please email scribhana@gmail.com.';
+        const dialog = document.getElementById('thanks');
+        if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
+      } catch (error) {
+        status.textContent = (error && error.message ? error.message : 'Submission failed.') +
+          ' Please try again, or email scribhana@gmail.com.';
+      } finally {
+        button.disabled = false;
+      }
+    });
+  });
+})();

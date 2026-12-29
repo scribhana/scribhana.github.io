@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root{color-scheme:light;--ink:#25221f;--muted:#77716a;--line:#e8e1d9;--paper:#fffdf9;--accent:#755b49}
+    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Arial,sans-serif}
+    .wrap{max-width:1120px;margin:auto;padding:28px 20px 48px}.brand{font-family:Georgia,serif;font-size:28px;margin:0 0 4px}
+    .sub{color:var(--muted);margin:0 0 24px}.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px}
+    .login{max-width:420px;margin:8vh auto}.field{display:block;width:100%;padding:13px 14px;border:1px solid #d8d0c7;border-radius:8px;font:inherit;margin:8px 0 14px}
+    button{border:0;border-radius:8px;padding:11px 16px;background:var(--accent);color:white;font:inherit;cursor:pointer}
+    button:disabled{opacity:.55;cursor:wait}.nav-button{display:inline-block;text-decoration:none;border-radius:8px;padding:11px 16px;background:var(--accent);color:white;margin-right:4px}.muted{color:var(--muted)}.error{color:#a52d2d;margin-top:12px}
+    .toolbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:18px 0}
+    .stats{display:flex;gap:12px;flex-wrap:wrap}.stat{background:#f7f2ed;border-radius:10px;padding:12px 16px;min-width:120px}
+    .stat strong{display:block;font-size:22px}.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:white}
+    table{border-collapse:collapse;width:100%;min-width:780px}th,td{text-align:left;padding:13px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+    th{background:#faf7f3;color:#655d55;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+    td small{display:block;color:var(--muted);margin-top:4px;max-width:340px;white-space:pre-wrap;overflow-wrap:anywhere}
+    a{color:#72533e}.status{padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:#fff;font:inherit}
+    .hidden{display:none!important}.empty{text-align:center;padding:35px;color:var(--muted)}
+    @media(max-width:600px){.wrap{padding:20px 12px}.panel{padding:18px}.brand{font-size:25px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1 class="brand">Scribhana Admin</h1>
+    <p class="sub">Private submissions dashboard</p>
+    <section id="login" class="panel login">
+      <h2 style="font:24px Georgia,serif;margin:0 0 8px">Admin sign in</h2>
+      <p class="muted">Enter your private dashboard password.</p>
+      <form id="loginForm">
+        <input id="password" class="field" type="password" autocomplete="current-password" placeholder="Admin password" required>
+        <button id="loginButton" type="submit">Log in</button>
+      </form>
+      <p id="loginError" class="error" role="alert"></p>
+    </section>
+    <section id="dashboard" class="hidden">
+      <div class="toolbar">
+        <div class="stats">
+          <div class="stat"><strong id="total">0</strong><span class="muted">Total</span></div>
+          <div class="stat"><strong id="pending">0</strong><span class="muted">Pending</span></div>
+          <div class="stat"><strong id="completed">0</strong><span class="muted">Completed</span></div>
+        </div>
+        <div><a class="nav-button" href="https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=pyq-admin" target="_blank" rel="noopener">PYQ Manager</a> <button id="refresh" type="button">Refresh</button> <button id="logout" type="button">Log out</button></div>
+      </div>
+      <div id="message" class="muted" aria-live="polite"></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Received</th><th>Submission</th><th>Contact</th><th>Details</th><th>File</th><th>Status</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table><div id="empty" class="empty hidden">No submissions yet. New applications and orders will appear here.</div></div>
+    </section>
+  </main>
+<script>
+(function(){
+  let token = '';
+  const byId = id => document.getElementById(id);
+  function showError(id, err){byId(id).textContent = err && err.message ? err.message : String(err || 'Something went wrong.');}
+  function call(name, ...args){
+    return new Promise((resolve,reject)=>{
+      const runner=google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+      runner[name](...args);
+    });
+  }
+  byId('loginForm').addEventListener('submit', async e=>{
+    e.preventDefault(); byId('loginButton').disabled=true; byId('loginError').textContent='';
+    try{
+      const result=await call('adminLogin',byId('password').value);
+      token=result.token; byId('password').value='';
+      byId('login').classList.add('hidden'); byId('dashboard').classList.remove('hidden');
+      await load();
+    }catch(err){showError('loginError',err);}
+    finally{byId('loginButton').disabled=false;}
+  });
+  function addCell(row, content){const td=document.createElement('td');td.appendChild(content);row.appendChild(td);return td;}
+  function textNode(tag, value){const el=document.createElement(tag);el.textContent=value || '';return el;}
+  async function load(){
+    byId('message').textContent='Loading submissions…';
+    try{
+      const items=await call('adminListSubmissions',token);
+      byId('rows').replaceChildren();
+      let pending=0,completed=0;
+      items.forEach(item=>{
+        if(item.status==='Completed')completed++;else pending++;
+        const tr=document.createElement('tr');
+        let when=item.submittedAt;
+        try{when=new Date(item.submittedAt).toLocaleString();}catch(e){}
+        addCell(tr,textNode('span',when));
+        const who=document.createElement('div');who.appendChild(textNode('strong',item.name));
+        who.appendChild(textNode('small',(item.type==='writer'?'Writer application':'Order request')+(item.college?' · '+item.college:'')));
+        addCell(tr,who);
+        const contact=document.createElement('div');contact.appendChild(textNode('div',item.contact));
+        if(item.workType)contact.appendChild(textNode('small',item.workType));
+        addCell(tr,contact);
+        const detail=document.createElement('div');
+        if(item.subject)detail.appendChild(textNode('strong',item.subject));
+        if(item.deadline)detail.appendChild(textNode('small','Deadline: '+item.deadline));
+        if(item.details)detail.appendChild(textNode('small',item.details));
+        addCell(tr,detail);
+        const fileCell=document.createElement('div');
+        if(item.fileUrl){const a=textNode('a',item.fileName||'Open uploaded file');a.href=item.fileUrl;a.target='_blank';a.rel='noopener';fileCell.appendChild(a);}
+        else fileCell.textContent='—';
+        addCell(tr,fileCell);
+        const select=document.createElement('select');select.className='status';
+        ['Pending','Completed'].forEach(value=>{const option=textNode('option',value);option.value=value;select.appendChild(option);});
+        select.value=item.status==='Completed'?'Completed':'Pending';
+        select.addEventListener('change',async()=>{
+          select.disabled=true;byId('message').textContent='Saving status…';
+          try{await call('adminUpdateStatus',token,item.id,select.value);byId('message').textContent='Status saved.';await load();}
+          catch(err){showError('message',err);select.disabled=false;}
+        });
+        addCell(tr,select);byId('rows').appendChild(tr);
+      });
+      byId('total').textContent=items.length;byId('pending').textContent=pending;byId('completed').textContent=completed;
+      byId('empty').classList.toggle('hidden',items.length!==0);
+      byId('message').textContent=items.length?'Showing latest submissions first.':'';
+    }catch(err){showError('message',err);if((err.message||'').includes('session'))logout();}
+  }
+  function logout(){token='';byId('dashboard').classList.add('hidden');byId('login').classList.remove('hidden');}
+  byId('refresh').addEventListener('click',load);byId('logout').addEventListener('click',logout);
+})();
+</script>
+</body>
+</html>
