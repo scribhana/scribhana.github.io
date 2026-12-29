@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Apply as a Writer | Scribhana</title><meta property="og:image" content="../logo.png"><meta name="description" content="Join Scribhana as a writer. Share your name, college, contact details and a sample of your handwriting."><meta name="theme-color" content="#F5F0E6"><meta property="og:type" content="website"><meta property="og:site_name" content="Scribhana"><meta property="og:title" content="Apply as a Writer | Scribhana"><meta property="og:description" content="Join Scribhana as a writer. Share your name, college, contact details and a sample of your handwriting."><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=DM+Sans:wght@400;500&display=swap"><link rel="icon" href="../logo.png"><style>*{box-sizing:border-box}body{margin:0}a{color:#242321;text-decoration-color:#A87945;text-underline-offset:6px}a:hover{color:#A87945}.btn{display:inline-block;background:#242321;color:#F5F0E6;padding:18px 40px;text-decoration:none}.btn:hover{background:#A87945;color:#242321}footer a{color:#F5F0E6}h1,h2{letter-spacing:-.01em}em{color:#A87945}
+label{display:flex;flex-direction:column;gap:8px;font-weight:500;font-size:15px}
+input,textarea,select{font:inherit;font-size:17px;color:#242321;background:#F5F0E6;border:1px solid #776B5D;padding:13px 14px;min-width:0}
+input:focus,textarea:focus,select:focus{outline:3px solid #A87945}
+button.btn{border:0;font:500 18px 'DM Sans',sans-serif;cursor:pointer;align-self:flex-start}
+.btn{transition:background .25s,transform .25s}.btn:hover{transform:translateY(-3px)}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px;align-content:start}.wide{grid-column:1/-1}
+article{transition:transform .3s}article:hover{transform:translateY(-8px)}
+@keyframes rise{from{opacity:0;transform:translateY(30px)}}@keyframes float{50%{transform:translateY(-14px)}}
+.r{animation:rise .9s ease both}.d{animation-delay:.2s}.fl{animation:float 6s ease-in-out infinite}
+@supports (animation-timeline:view()){.s{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 45%}}
+.pg,.sh,.fr{transition:transform .5s cubic-bezier(.3,1.6,.5,1);transform-origin:12px 21px}
+article:is(:hover,:focus) .p1{transform:translate(3px,-3px) rotate(8deg)}article:is(:hover,:focus) .p2{transform:translate(6px,-5px) rotate(16deg)}
+.ln{stroke-dasharray:1}article:is(:hover,:focus) .ln{animation:write .6s ease both}article:is(:hover,:focus) .l2{animation-delay:.3s}article:is(:hover,:focus) .l3{animation-delay:.6s}
+@keyframes write{from{stroke-dashoffset:1}}
+.bb{opacity:0}article:is(:hover,:focus) .bb{animation:bubble 1.4s ease-in infinite}article:is(:hover,:focus) .b2{animation-delay:.45s}article:is(:hover,:focus) .b3{animation-delay:.9s}
+@keyframes bubble{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(-22px)}}
+article:is(:hover,:focus) .sh{transform:translateY(-8px)}article:is(:hover,:focus) .s2{transform:translateY(-11px) rotate(7deg)}article:is(:hover,:focus) .fr{transform:skewX(-10deg) scaleY(.85)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+html{scroll-behavior:smooth;scroll-padding-top:100px}header{position:sticky;top:0;z-index:5;background:#F5F0E6}
+summary:hover{color:#A87945}details[open] p{animation:rise .4s ease both}::selection{background:#DED3C1}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media (max-width:700px){
+header{padding:12px 16px!important;gap:8px!important;justify-content:center!important}
+header>span,header>a{font-size:30px!important}
+header nav{width:100%;justify-content:space-between;gap:8px!important;flex-wrap:nowrap!important;font-size:14px;white-space:nowrap}
+header nav a{padding:10px 0}
+html{scroll-padding-top:120px}
+section{padding:48px 20px!important;gap:32px!important}
+section:not([id]){flex-direction:column;text-align:center;padding-top:24px!important}
+section:not([id])>div{flex:none!important;width:100%}
+section:not([id])>img{order:-1;flex:none!important;width:100%;height:220px!important}
+h1{font-size:44px!important}
+.btn{display:block!important;width:100%;text-align:center;margin:0 0 12px!important}
+section:not([id]) a:not(.btn){margin-left:0!important}
+article{min-height:0!important;flex-direction:row!important;align-items:center;justify-content:flex-start!important;gap:24px!important;padding:24px 20px!important}
+article h3{font-size:28px!important}
+form{box-sizing:border-box;width:100%;min-width:0;flex:none!important;grid-template-columns:minmax(0,1fr)!important}label{min-width:0}input,textarea,select{box-sizing:border-box;width:100%}
+#order>div,#writer>div{flex:none!important;width:100%}
+footer{padding:56px 20px!important;overflow-wrap:anywhere}
+}
+
+#bar{position:fixed;top:0;left:0;height:3px;width:100%;background:#A87945;transform-origin:0 50%;transform:scaleX(0);z-index:9}
+a:focus-visible,.btn:focus-visible,summary:focus-visible{outline:3px solid #A87945;outline-offset:4px}nav a[aria-current]{color:#A87945}
+.btn{position:relative;overflow:hidden}.btn::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#fff5 50%,transparent 65%);transform:translateX(-100%)}.btn:hover::after{transform:translateX(100%);transition:transform .7s}
+.meter{grid-column:1/-1;margin:0;font-size:15px}.meter progress{width:100%;height:6px;accent-color:#A87945}
+.spark{position:fixed;color:#A87945;pointer-events:none;z-index:10;animation:burst .9s ease-out forwards}@keyframes burst{to{transform:translate(var(--x),var(--y)) rotate(180deg);opacity:0}}
+.go{font-size:16px}
+@media(max-width:700px){header{padding:12px 16px!important;gap:8px!important}header>a{font-size:28px!important}nav{gap:14px!important;font-size:15px}main>section{padding-top:56px!important;padding-bottom:56px!important}html{scroll-padding-top:130px}}
+@media(max-width:700px){header nav{flex-wrap:wrap!important;justify-content:center!important}}</style></head>
+<body style="background:#F5F0E6;color:#242321;font-family:'DM Sans',sans-serif;font-size:18px"><div id="bar" aria-hidden="true"></div><header style="width:100%;max-width:none;margin:0;padding:28px max(24px,calc((100% - 1120px)/2 + 24px));display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:20px;border-bottom:1px solid #DED3C1">
+<a href="../" style="font:600 36px 'Cormorant Garamond',serif;text-decoration:none">Scribhana</a>
+<nav style="display:flex;gap:32px;flex-wrap:wrap"><a href="../#services">Services</a><a href="../order/">Order</a><a href="../pyqs/">PYQs</a><a href="../writer/" aria-current="page">Apply as a writer</a><a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=scribhana@gmail.com" target="_blank" rel="noopener">Contact</a></nav></header><main><div style="background:#DED3C1"><section id="writer" style="max-width:1120px;margin:0 auto;padding:100px 24px;display:flex;flex-wrap:wrap;gap:56px"><div style="flex:1 1 280px"><div class="s"><h1 style="margin:0 0 16px;font:500 clamp(40px,5vw,60px)/1.05 'Cormorant Garamond',serif">Write <em>with us</em></h1><p style="margin:0;color:#242321">Apply to join Scribhana as a writer.</p></div></div><form class="s" action="https://formsubmit.co/scribhana@gmail.com" method="POST" data-email-submit enctype="multipart/form-data" style="flex:2 1 320px"><label for="wname">Your name<input id="wname" name="Your name" autocomplete="name" type="text"  required></label><label for="wcollege">College<input id="wcollege" name="College" type="text"  required></label><label for="wcontact">Phone number or email<input id="wcontact" name="Phone number or email" type="text"  required></label><label class="wide" for="wfile">Handwriting sample (PDF, under 10 MB)<input id="wfile" name="attachment" type="file" accept="application/pdf,.pdf" required></label><button type="submit" class="btn wide">Send application</button><p class="wide" role="status" style="margin:0"></p><input type="hidden" name="_subject" value="Writer application"><input type="hidden" name="_template" value="table"><input type="hidden" name="_captcha" value="false"><input type="hidden" name="_next"></form></section></div></main><footer id="contact" style="background:#242321;color:#F5F0E6;padding:96px 24px;text-align:center"><h2 class="s" style="margin:0 0 24px;font:500 clamp(44px,6vw,72px) 'Cormorant Garamond',serif">Words into <em>Work.</em></h2><p>Want to order or have a question? Contact us.</p><p style="color:#DED3C1">Email: <a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=scribhana@gmail.com" target="_blank" rel="noopener">scribhana@gmail.com</a></p></footer><script>if(matchMedia('(pointer:coarse)').matches)document.querySelectorAll('a[href*="mail.google.com"]').forEach(a=>{a.href='mailto:scribhana@gmail.com';a.removeAttribute('target')})</script><script>
+const bar=document.getElementById('bar');addEventListener('scroll',()=>bar.style.transform='scaleX('+scrollY/Math.max(1,document.body.scrollHeight-innerHeight)+')',{passive:true});
+const d=document.getElementById('odate');if(d){const n=new Date();d.min=new Date(n-n.getTimezoneOffset()*6e4).toISOString().slice(0,10)}
+const t=new URLSearchParams(location.search).get('type'),sel=document.getElementById('otype');if(t&&sel)sel.value=t;
+document.querySelectorAll('form.s').forEach(f=>{const q=[...f.querySelectorAll('input:not([type=file]):not([type=hidden]),textarea')];const m=document.createElement('p');m.className='meter';f.prepend(m);const up=()=>{const n=q.filter(x=>x.value.trim()).length;m.innerHTML=(n==q.length?'All set ✦':n+' of '+q.length+' details filled')+'<progress max="'+q.length+'" value="'+n+'"></progress>'};f.addEventListener('input',up);up();
+f.addEventListener('submit',()=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const r=f.querySelector('[type=submit]').getBoundingClientRect();for(let i=0;i<14;i++){const s=document.createElement('span');s.className='spark';s.textContent='✦';s.style.cssText='left:'+(r.left+r.width/2)+'px;top:'+r.top+'px;--x:'+Math.cos(i/14*6.28)*120+'px;--y:'+Math.sin(i/14*6.28)*90+'px';document.body.append(s);setTimeout(()=>s.remove(),900)}})});
+</script><script>
+const up=document.querySelector('input[type=file]'),form=up.form;
+up.onchange=()=>{up.setCustomValidity(up.files[0]&&up.files[0].size>10*1024*1024?'Please choose a file under 10 MB.':'');up.reportValidity()};
+</script><dialog id="thanks" style="border:1px solid #A87945;background:#F5F0E6;color:#242321;padding:32px;max-width:min(360px,90vw);text-align:center"><p style="margin:0 0 20px">Thank you, we will contact you soon.</p><form method="dialog" style="display:block"><button class="btn">OK</button></form></dialog><script>
+// show the thank-you message on whichever page the customer returns to after sending
+(function(){
+const next=document.querySelector('[name=_next]');
+if(next){next.value=location.origin+location.pathname+'?sent=1';next.form.addEventListener('submit',()=>{try{sessionStorage.setItem('sent',Date.now())}catch(e){}})}
+function thank(back){let at=0;try{at=+sessionStorage.getItem('sent')}catch(e){}
+const marked=new URLSearchParams(location.search).has('sent'),recent=!back&&Date.now()-at<120000;
+if(!marked&&!recent)return;try{sessionStorage.removeItem('sent')}catch(e){}
+document.getElementById('thanks').showModal();if(marked)history.replaceState(null,'',location.pathname)}
+const nav=performance.getEntriesByType('navigation')[0];thank(nav&&nav.type==='back_forward');
+})();
+</script><script src="../config.js"></script><script src="../submit.js"></script></body></html>
