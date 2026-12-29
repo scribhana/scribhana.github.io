@@ -169,4 +169,20 @@ if(!marked&&!recent)return;try{sessionStorage.removeItem('sent')}catch(e){}
 document.getElementById('thanks').showModal();if(marked)history.replaceState(null,'',location.pathname)}
 const nav=performance.getEntriesByType('navigation')[0];thank(nav&&nav.type==='back_forward');
 })();
+  @media (max-width:700px){
+  main>section:first-child{
+    padding:20px 18px 16px!important;
+    gap:12px!important;
+    min-height:0!important;
+  }
+  main>section:first-child>img{
+    height:auto!important;
+    max-height:140px!important;
+    object-fit:contain!important;
+  }
+  #services{
+    padding-top:16px!important;
+    margin-top:0!important;
+  }
+}
 </script></body></html>
