@@ -131,6 +131,17 @@ header nav a:hover::after,header nav a:focus-visible::after{transform:scaleX(1)}
   header .mobile-menu{display:none!important}
 }
 
+
+/* Add a clear, balanced gap between the hero buttons and Services */
+@media (min-width:701px){
+  main>section:first-child{padding-bottom:36px!important}
+  #services{padding-top:36px!important}
+}
+@media (max-width:700px){
+  body>main>section:first-child,main>section:first-child{padding-bottom:28px!important}
+  #services{padding-top:28px!important}
+}
+
 </style></head>
 <body style="background:#F5F0E6;color:#242321;font-family:'DM Sans',sans-serif;font-size:18px"><div id="bar" aria-hidden="true"></div><header style="width:100%;max-width:none;margin:0;padding:28px max(24px,calc((100% - 1120px)/2 + 24px));display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:20px;border-bottom:1px solid #DED3C1">
 <a href="/home.html" style="font:600 36px 'Cormorant Garamond',serif;text-decoration:none">Scribhana</a>
