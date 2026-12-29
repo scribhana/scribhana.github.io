@@ -1,5 +1,5 @@
 // Sends the order / writer forms to your Google Sheet. Does nothing until config.js has a URL.
-if (SCRIPT_URL) document.querySelectorAll('form.s').forEach(f => f.addEventListener('submit', async e => {
+if (SCRIPT_URL) document.querySelectorAll('form.s:not([data-email-submit])').forEach(f => f.addEventListener('submit', async e => {
   e.preventDefault();
   const btn = f.querySelector('[type=submit]'), msg = f.querySelector('[role=status]');
   const val = id => (document.getElementById(id) || {}).value || '';
