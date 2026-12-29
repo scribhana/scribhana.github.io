@@ -60,15 +60,4 @@ f.addEventListener('submit',()=>{if(matchMedia('(prefers-reduced-motion:reduce)'
 </script><script>
 const up=document.querySelector('input[type=file]'),form=up.form;
 up.onchange=()=>{up.setCustomValidity(up.files[0]&&up.files[0].size>10*1024*1024?'Please choose a file under 10 MB.':'');up.reportValidity()};
-</script><dialog id="thanks" style="border:1px solid #A87945;background:#F5F0E6;color:#242321;padding:32px;max-width:min(360px,90vw);text-align:center"><p style="margin:0 0 20px">Thank you, we will contact you soon.</p><form method="dialog" style="display:block"><button class="btn">OK</button></form></dialog><script>
-// show the thank-you message on whichever page the customer returns to after sending
-(function(){
-const next=document.querySelector('[name=_next]');
-if(next){next.value=location.origin+location.pathname+'?sent=1';next.form.addEventListener('submit',()=>{try{sessionStorage.setItem('sent',Date.now())}catch(e){}})}
-function thank(back){let at=0;try{at=+sessionStorage.getItem('sent')}catch(e){}
-const marked=new URLSearchParams(location.search).has('sent'),recent=!back&&Date.now()-at<120000;
-if(!marked&&!recent)return;try{sessionStorage.removeItem('sent')}catch(e){}
-document.getElementById('thanks').showModal();if(marked)history.replaceState(null,'',location.pathname)}
-const nav=performance.getEntriesByType('navigation')[0];thank(nav&&nav.type==='back_forward');
-})();
-</script><script src="../config.js"></script><script src="../submit.js"></script></body></html>
+</script><dialog id="thanks" style="border:1px solid #A87945;background:#F5F0E6;color:#242321;padding:32px;max-width:min(360px,90vw);text-align:center"><p style="margin:0 0 20px">Your request was sent from this browser, but this page cannot verify that Google accepted it. If you do not hear from Scribhana, please email scribhana@gmail.com.</p><form method="dialog" style="display:block"><button class="btn">OK</button></form></dialog><script src="../config.js"></script><script src="../submit.js"></script></body></html>
