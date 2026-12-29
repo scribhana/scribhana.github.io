@@ -3,6 +3,9 @@ const ROOT_FOLDER_NAME = 'Scribhana Submissions';
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const SHEET_PROPERTY = 'SCRIBHANA_SUBMISSIONS_SHEET_ID';
 const ADMIN_PASSWORD_PROPERTY = 'SCRIBHANA_ADMIN_PASSWORD';
+const PYQ_FOLDER_NAME = 'Scribhana PYQs';
+const PYQ_SHEET_PROPERTY = 'SCRIBHANA_PYQ_SHEET_ID';
+const PYQ_MAX_FILE_BYTES = 8 * 1024 * 1024;
 
 function doGet(e) {
   if (e && e.parameter && e.parameter.view === 'admin') {
@@ -305,10 +308,152 @@ function secureExistingSubmissionFiles() {
 }
 
 
-// Temporary setup helper for the PYQ library.
-// Run from the Apps Script editor; it does not change existing submissions.
-function showPyqStorageAccessEmail() {
-  const email = Session.getEffectiveUser().getEmail();
-  Logger.log('Share the PYQ Drive folder with this Google account as Editor: ' + (email || '[email unavailable]'));
-  return email;
+// PYQ library: all draft files and folders stay private. Only individually
+// published PDFs receive link-view access.
+function getPyqResources_() {
+  const props = PropertiesService.getScriptProperties();
+  let folderId = props.getProperty('SCRIBHANA_PYQ_FOLDER_ID');
+  let folder;
+  if (folderId) {
+    try { folder = DriveApp.getFolderById(folderId); } catch (err) { folder = null; }
+  }
+  if (!folder) {
+    folder = DriveApp.createFolder(PYQ_FOLDER_NAME);
+    props.setProperty('SCRIBHANA_PYQ_FOLDER_ID', folder.getId());
+  }
+  folder.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
+  let sheetId = props.getProperty(PYQ_SHEET_PROPERTY);
+  let ss;
+  if (sheetId) {
+    try { ss = SpreadsheetApp.openById(sheetId); } catch (err) { ss = null; }
+  }
+  if (!ss) {
+    ss = SpreadsheetApp.create('Scribhana PYQ Library');
+    props.setProperty(PYQ_SHEET_PROPERTY, ss.getId());
+  }
+  let papers = ss.getSheetByName('Papers');
+  if (!papers) papers = ss.insertSheet('Papers');
+  if (!papers.getLastRow()) {
+    papers.appendRow(['ID','Department','Course','Semester','Subject','Exam Year','File Name','Drive File ID','Status','Uploaded At']);
+    papers.setFrozenRows(1);
+  }
+  let categories = ss.getSheetByName('Categories');
+  if (!categories) categories = ss.insertSheet('Categories');
+  if (!categories.getLastRow()) {
+    categories.appendRow(['Type','Value']);
+    categories.setFrozenRows(1);
+  }
+  return {folder:folder,ss:ss,papers:papers,categories:categories};
+}
+
+function pyqAdminInit(token) {
+  requireAdmin_(token);
+  const r = getPyqResources_();
+  const values = r.categories.getDataRange().getDisplayValues().slice(1);
+  const categories = {};
+  values.forEach(row => {
+    const type = String(row[0] || '');
+    const value = String(row[1] || '').trim();
+    if (type && value) (categories[type] || (categories[type] = [])).push(value);
+  });
+  return {categories:categories,items:pyqAdminList(token)};
+}
+
+function pyqAdminList(token) {
+  requireAdmin_(token);
+  const r = getPyqResources_();
+  const values = r.papers.getDataRange().getValues();
+  if (values.length < 2) return [];
+  return values.slice(1).map(row => ({
+    id:String(row[0]),department:String(row[1]),course:String(row[2]),
+    semester:String(row[3]),subject:String(row[4]),year:String(row[5]),
+    fileName:String(row[6]),fileId:String(row[7]),status:String(row[8] || 'Draft'),
+    uploadedAt:row[9] instanceof Date ? row[9].toISOString() : String(row[9] || '')
+  })).reverse();
+}
+
+function pyqAdminAddCategory(token, type, value) {
+  requireAdmin_(token);
+  const allowed = ['Department','Course','Semester','Subject'];
+  type = String(type || '').trim();
+  value = clean(value, 160);
+  if (!allowed.includes(type) || !value) throw new Error('Choose a category type and enter a value.');
+  const sheet = getPyqResources_().categories;
+  const rows = sheet.getDataRange().getDisplayValues();
+  if (rows.slice(1).some(r => r[0] === type && r[1].toLowerCase() === value.toLowerCase())) throw new Error('That category already exists.');
+  sheet.appendRow([type,value]);
+  return {ok:true};
+}
+
+function pyqAdminUpload(token, payload) {
+  requireAdmin_(token);
+  if (!payload || !Array.isArray(payload.files) || !payload.files.length) throw new Error('Choose at least one PDF.');
+  const meta = payload.metadata || {};
+  const department=clean(meta.department,160), course=clean(meta.course,180),
+    semester=clean(meta.semester,80), subject=clean(meta.subject,180),
+    year=clean(meta.year,12);
+  if (!department || !course || !semester || !subject || !/^\d{4}$/.test(year)) throw new Error('Complete all five paper details; year must be four digits.');
+  const r=getPyqResources_(), lock=LockService.getScriptLock();
+  const created=[];
+  lock.waitLock(20000);
+  try {
+    payload.files.forEach(item => {
+      const name=safeFileName_(clean(item.name,180) || 'question-paper.pdf');
+      if (!/\.pdf$/i.test(name)) throw new Error('Only PDF files are accepted: '+name);
+      const encoded=String(item.data || '');
+      if (!encoded || encoded.length > Math.ceil(PYQ_MAX_FILE_BYTES*4/3)+8) throw new Error(name+' exceeds the 8 MB limit.');
+      const bytes=Utilities.base64Decode(encoded);
+      if (!bytes.length || bytes.length>PYQ_MAX_FILE_BYTES || !validFileSignature_(bytes,'pdf')) throw new Error(name+' is not a valid PDF or exceeds 8 MB.');
+      const file=r.folder.createFile(Utilities.newBlob(bytes,'application/pdf',name));
+      lockDownFile_(file);
+      const id=Utilities.getUuid();
+      r.papers.appendRow([id,department,course,semester,subject,year,name,file.getId(),'Draft',new Date()]);
+      created.push({id:id,name:name});
+    });
+  } finally { lock.releaseLock(); }
+  return {ok:true,created:created};
+}
+
+function pyqAdminPublish(token, ids) {
+  requireAdmin_(token);
+  if (!Array.isArray(ids) || !ids.length) throw new Error('Select at least one draft paper.');
+  const r=getPyqResources_(), values=r.papers.getDataRange().getValues(), selected=new Set(ids.map(String));
+  let count=0;
+  for (let i=1;i<values.length;i++) {
+    if (!selected.has(String(values[i][0]))) continue;
+    const fileId=String(values[i][7] || '');
+    const file=DriveApp.getFileById(fileId);
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK,DriveApp.Permission.VIEW);
+    file.setShareableByEditors(false);
+    r.papers.getRange(i+1,9).setValue('Published');
+    count++;
+  }
+  return {ok:true,count:count};
+}
+
+function pyqAdminDelete(token, id) {
+  requireAdmin_(token);
+  const r=getPyqResources_(), values=r.papers.getDataRange().getValues();
+  for(let i=1;i<values.length;i++) if(String(values[i][0])===String(id)) {
+    const fileId=String(values[i][7] || '');
+    if(fileId) DriveApp.getFileById(fileId).setTrashed(true);
+    r.papers.deleteRow(i+1);
+    return {ok:true};
+  }
+  throw new Error('Paper not found.');
+}
+
+function publicPyqFeed_(e) {
+  const callback=String(e.parameter.callback || '');
+  if (!/^[A-Za-z_$][0-9A-Za-z_$]{0,50}$/.test(callback)) {
+    return ContentService.createTextOutput('Invalid callback.').setMimeType(ContentService.MimeType.TEXT);
+  }
+  const r=getPyqResources_(), values=r.papers.getDataRange().getValues(), out=[];
+  for(let i=1;i<values.length;i++) {
+    const row=values[i];
+    if(String(row[8])!=='Published') continue;
+    out.push({id:String(row[0]),department:String(row[1]),course:String(row[2]),semester:String(row[3]),subject:String(row[4]),year:String(row[5]),fileName:String(row[6]),previewUrl:'https://drive.google.com/file/d/'+encodeURIComponent(String(row[7]))+'/preview',downloadUrl:'https://drive.google.com/uc?export=download&id='+encodeURIComponent(String(row[7]))});
+  }
+  const body=callback+'('+JSON.stringify({papers:out})+');';
+  return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JAVASCRIPT);
 }
