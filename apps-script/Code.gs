@@ -416,9 +416,8 @@ function pyqAdminUpload(token, payload) {
   if (!payload || !Array.isArray(payload.files) || !payload.files.length) throw new Error('Choose at least one PDF.');
   const meta = payload.metadata || {};
   const department=clean(meta.department,160), course=clean(meta.course,180),
-    semester=clean(meta.semester,80), subject=clean(meta.subject,180),
-    year=clean(meta.year,12);
-  if (!department || !course || !semester || !subject || !/^\d{4}$/.test(year)) throw new Error('Complete all five paper details; year must be four digits.');
+    semester=clean(meta.semester,80), year=clean(meta.year,12);
+  if (!department || !course || !semester || !/^\d{4}$/.test(year)) throw new Error('Choose a department, course and semester, and enter a four-digit examination year.');
   const r=getPyqResources_(), lock=LockService.getScriptLock();
   const created=[];
   lock.waitLock(20000);
@@ -433,7 +432,7 @@ function pyqAdminUpload(token, payload) {
       const file=r.folder.createFile(Utilities.newBlob(bytes,'application/pdf',name));
       lockDownFile_(file);
       const id=Utilities.getUuid();
-      r.papers.appendRow([id,department,course,semester,subject,year,name,file.getId(),'Draft',new Date()]);
+      r.papers.appendRow([id,department,course,semester,'',year,name,file.getId(),'Draft',new Date()]);
       created.push({id:id,name:name});
     });
   } finally { lock.releaseLock(); }
