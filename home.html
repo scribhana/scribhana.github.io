@@ -82,6 +82,9 @@ header nav a:hover::after,header nav a:focus-visible::after{transform:scaleX(1)}
   main>section,section{padding-left:14px!important;padding-right:14px!important}
 }
 
+
+/* Reduce excess whitespace between the hero CTA and Services */
+@media(min-width:701px){main>section:first-child{padding-bottom:24px!important}#services{padding-top:24px!important}}
 /* Home page mobile menu and hero-to-services spacing */
 .mobile-menu{display:contents}
 .mobile-menu>summary{display:none}
