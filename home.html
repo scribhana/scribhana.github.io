@@ -108,12 +108,18 @@ header nav a:hover::after,header nav a:focus-visible::after{transform:scaleX(1)}
   main>section,section{padding-left:14px!important;padding-right:14px!important}
 }
 
-/* Tighten only the mobile space after the hero buttons */
+/* Mobile hero: cancel the desktop 520px flex-basis on the text column.
+   That inherited basis was reserving a tall empty block below the CTA. */
 @media (max-width:700px){
-  main>section:first-child{padding-bottom:4px!important}
-  #services{padding-top:4px!important;margin-top:0!important}
+  main>section:first-child:has(h1 em)>div:first-child{
+    flex:0 0 auto!important;
+    flex-basis:auto!important;
+    height:auto!important;
+    min-height:0!important;
+  }
+  main>section:first-child{padding-bottom:8px!important;min-height:0!important}
+  #services{padding-top:8px!important;margin-top:0!important}
   #services>h2{margin-top:0!important}
-  main>section:first-child .cta{margin-bottom:0!important;padding-bottom:0!important}
 }
 
 </style></head>
