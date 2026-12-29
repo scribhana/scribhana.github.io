@@ -42,7 +42,8 @@
           workType: value('otype'),
           subject: value('osub'),
           deadline: value('odate'),
-          details: value('oreq')
+          details: value('oreq'),
+          website: value(isWriter ? 'wwebsite' : 'owebsite')
         };
         if (file) payload.file = await readFile(file);
 
@@ -57,7 +58,7 @@
 
         form.reset();
         form.dispatchEvent(new Event('input', {bubbles: true}));
-        status.textContent = 'Your submission has been sent. We will contact you soon. If you do not hear from us, email scribhana@gmail.com.';
+        status.textContent = 'Your request was sent from this browser, but this page cannot verify that Google accepted it. If you do not hear from Scribhana, please email scribhana@gmail.com.';
         const dialog = document.getElementById('thanks');
         if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
       } catch (error) {
