@@ -426,7 +426,7 @@ function pyqAdminUpload(token, payload) {
   if (!payload || !Array.isArray(payload.files) || !payload.files.length) throw new Error('Choose at least one PDF.');
   const meta=payload.metadata||{}, section=meta.section==='NEP'?'NEP':'Major';
   const year=clean(meta.year,12);
-  if (!/^\\d{4}$/.test(year)) throw new Error('Enter a four-digit examination year.');
+  if (!/^\d{4}$/.test(year)) throw new Error('Enter a four-digit examination year.');
   const r=getPyqResources_(), lock=LockService.getScriptLock(), created=[];
   let details;
   if(section==='NEP'){
