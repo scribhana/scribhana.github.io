@@ -93,7 +93,7 @@ function saveSubmission(data) {
     college: clean(data.college, 180),
     workType: clean(data.workType, 120),
     subject: clean(data.subject, 240),
-    deadline: validateDeadline_(data.deadline),
+    deadline: kind === 'order' ? validateDeadline_(data.deadline) : '',
     details: clean(data.details, 3000),
     fileName: fileName,
     fileUrl: fileUrl,
