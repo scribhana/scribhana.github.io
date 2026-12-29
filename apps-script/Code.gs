@@ -191,8 +191,20 @@ function adminUpdateStatus(token, id, status) {
   const values = sheet.getDataRange().getValues();
   for (let i = 1; i < values.length; i++) {
     if (String(values[i][0]) === String(id)) {
-      sheet.getRange(i + 1, 13).setValue(status);
-      return {ok: true};
+      const row = i + 1;
+      const fileUrl = String(values[i][11] || '');
+
+      // When marked Completed, move its uploaded file to Google Drive trash.
+      // Keep the submission record, but remove the now-unneeded file link.
+      if (status === 'Completed' && fileUrl) {
+        const match = fileUrl.match(/[-\\w]{25,}/);
+        if (!match) throw new Error('Could not identify the uploaded Drive file.');
+        DriveApp.getFileById(match[0]).setTrashed(true);
+        sheet.getRange(row, 11, 1, 2).clearContent();
+      }
+
+      sheet.getRange(row, 13).setValue(status);
+      return {ok: true, fileDeleted: status === 'Completed' && !!fileUrl};
     }
   }
   throw new Error('Submission not found.');
