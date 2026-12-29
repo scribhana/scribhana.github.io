@@ -8,7 +8,14 @@ const PYQ_SHEET_PROPERTY = 'SCRIBHANA_PYQ_SHEET_ID';
 const PYQ_MAX_FILE_BYTES = 8 * 1024 * 1024;
 
 function doGet(e) {
-  if (e && e.parameter && e.parameter.view === 'admin') {
+  const params = e && e.parameter ? e.parameter : {};
+  if (params.api === 'pyqs') return publicPyqFeed_(e);
+  if (params.view === 'pyq-admin') {
+    return HtmlService.createHtmlOutputFromFile('PyqAdmin')
+      .setTitle('Scribhana PYQ Manager')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  }
+  if (params.view === 'admin') {
     return HtmlService.createHtmlOutputFromFile('Admin')
       .setTitle('Scribhana Admin')
       .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
