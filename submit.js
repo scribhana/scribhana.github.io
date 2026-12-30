@@ -97,6 +97,8 @@
         if (!isWriter) {
           const consent = document.getElementById('termsAccepted');
           if (!consent || !consent.checked) throw new Error('Please read and accept the Scribhana Terms & Conditions before requesting a quotation.');
+        const privacyConsent = document.getElementById('privacyConsent');
+        if (!privacyConsent || !privacyConsent.checked) throw new Error('Please read the Privacy Policy and provide consent before submitting.');
           if (!window.confirm('By continuing, you confirm that you have read and agree to the Scribhana Terms & Conditions, version 2027-01-15. This submits a request for quotation, not a confirmed order. Do you agree?')) {
             status.textContent = 'Submission cancelled. You can review the Terms & Conditions and try again whenever you are ready.';
             return;
@@ -137,7 +139,9 @@
           details: fullDetails,
           website: value(isWriter ? 'wwebsite' : 'owebsite'),
           termsAccepted: !isWriter,
-          termsVersion: !isWriter ? '2027-01-15' : ''
+          termsVersion: !isWriter ? '2027-01-15' : '',
+          privacyConsent: true,
+          privacyNoticeVersion: '2027-01-15'
         };
         if (file) payload.file = await readFile(file);
         button.textContent = 'Submitting…';
