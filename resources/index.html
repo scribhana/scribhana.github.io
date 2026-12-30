@@ -24,7 +24,7 @@ $('reportForm').addEventListener('submit',async e=>{
  e.preventDefault();if(!selectedResource)return;
  const name=$('reportName').value.trim(),contact=$('reportContact').value.trim(),issue=$('reportIssue').value;
  if(!/^[A-Za-z ]{1,50}$/.test(name)){$('reportStatus').textContent='Enter your name using English letters and spaces (maximum 50 characters).';return;}
- if(!/^\\d{10}$/.test(contact)&&! /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(contact)){$('reportStatus').textContent='Enter a valid 10-digit Indian phone number or email address.';return;}
+ if(!/^\d{10}$/.test(contact)&&! /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact)){$('reportStatus').textContent='Enter a valid 10-digit Indian phone number or email address.';return;}
  if(!issue){$('reportStatus').textContent='Choose the problem you noticed.';return;}
  const requestId=(window.crypto&&typeof window.crypto.randomUUID==='function')?window.crypto.randomUUID():'res_'+Date.now()+'_'+Math.random().toString(36).slice(2);
  const payload={action:'reportResource',requestId,resourceId:selectedResource.id,name,contact,issue,details:$('reportDetails').value};
