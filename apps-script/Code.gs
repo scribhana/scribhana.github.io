@@ -204,6 +204,10 @@ function saveSubmission(data) {
   if (String(data.website || '').trim()) throw new Error('Submission rejected.');
   const kind = data.kind === 'writer' ? 'writer' : data.kind === 'order' ? 'order' : '';
   if (!kind) throw new Error('Invalid submission type.');
+  const applicationRole = kind === 'writer' ? String(data.workType || '').trim() : '';
+  if (kind === 'writer' && !['Writer','Tutor'].includes(applicationRole)) throw new Error('Choose whether you are applying as a writer or tutor.');
+  if (kind === 'writer' && applicationRole === 'Writer' && !(data.file && data.file.data)) throw new Error('A handwriting sample is required for writer applications.');
+  if (kind === 'writer' && applicationRole === 'Tutor' && !String(data.details || '').trim()) throw new Error('Please provide the subjects you can teach and your relevant tutoring or teaching experience.');
   const termsVersion = '2027-01-15';
   if (kind === 'order' && (data.termsAccepted !== true || String(data.termsVersion || '') !== termsVersion)) {
     throw new Error('Please accept the current Scribhana Terms & Conditions before submitting an order request.');
@@ -260,7 +264,7 @@ function saveSubmission(data) {
     contact: contact,
     college: clean(data.college, 180),
     location: kind === 'writer' ? clean(data.location, 180) : '',
-    workType: clean(data.workType, 120),
+    workType: kind === 'writer' ? applicationRole : clean(data.workType, 120),
     subject: clean(data.subject, 240),
     deadline: kind === 'order' ? validateDeadline_(data.deadline) : '',
     details: clean(data.details, 3000),
@@ -282,8 +286,10 @@ function saveSubmission(data) {
     'Contact: ' + contact,
     ...(kind === 'writer'
       ? [
+          'Application role: ' + record.workType,
           'College: ' + record.college,
-          'Location: ' + record.location
+          'Location: ' + record.location,
+          ...(record.workType === 'Tutor' ? ['Subjects and experience: ' + record.details] : [])
         ]
       : [
           'Work type: ' + record.workType,
