@@ -42,7 +42,7 @@ header nav a:hover::after,header nav a:focus-visible::after{transform:scaleX(1)}
 /* Desktop navigation */
 .desktop-nav{display:flex!important}
 .mobile-menu{display:none!important}
-@media (min-width:701px){
+@media (min-width:1101px){
   header{display:flex!important;flex-wrap:nowrap!important;justify-content:space-between!important;align-items:center!important}
   header .desktop-nav{display:flex!important;flex:0 1 auto!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-end!important;gap:clamp(12px,1.8vw,24px)!important;margin-left:auto!important;white-space:nowrap!important}
   header .desktop-nav a{display:inline-block!important;white-space:nowrap!important;font-size:clamp(15px,1.4vw,17px)!important}
@@ -54,7 +54,7 @@ header nav a:hover::after,header nav a:focus-visible::after{transform:scaleX(1)}
 }
 
 /* Mobile layout */
-@media (max-width:700px){
+@media (max-width:1100px){
   *,*::before,*::after{box-sizing:border-box}
   html,body{width:100%;max-width:100%;overflow-x:hidden;scroll-padding-top:120px}
   body{font-size:16px!important}
@@ -92,6 +92,7 @@ header nav a:hover::after,header nav a:focus-visible::after{transform:scaleX(1)}
   h2{font-size:clamp(27px,7vw,36px)!important;line-height:1.15!important}
   p{overflow-wrap:break-word}
   #services{padding:16px 18px 64px!important;margin-top:0!important}
+  #services>div{grid-template-columns:minmax(0,1fr)!important;gap:16px!important}
   #services>h2{margin-top:0!important;margin-bottom:20px!important}
   article{min-height:0!important;flex-direction:row!important;align-items:center;justify-content:flex-start!important;gap:24px!important;padding:24px 20px!important}
   article h3{font-size:28px!important}
@@ -111,7 +112,7 @@ header nav a:hover::after,header nav a:focus-visible::after{transform:scaleX(1)}
 
 /* Mobile hero: cancel the desktop 520px flex-basis on the text column.
    That inherited basis was reserving a tall empty block below the CTA. */
-@media (max-width:700px){
+@media (max-width:1100px){
   main>section:first-child:has(h1 em)>div:first-child{
     flex:0 0 auto!important;
     flex-basis:auto!important;
@@ -124,20 +125,6 @@ header nav a:hover::after,header nav a:focus-visible::after{transform:scaleX(1)}
 }
 
 
-/* Tablet refinement: balanced logo and fully visible service-card links */
-@media (min-width:701px) and (max-width:1100px){
-  main>section:first-child>img{height:280px!important;max-height:280px!important}
-  main>section:first-child{gap:32px!important;padding-top:72px!important;padding-bottom:44px!important}
-  #services>div{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:18px!important}
-  #services article.s{min-height:250px!important;padding:30px 24px 28px!important;gap:28px!important}
-  #services article.s h3{font-size:30px!important;line-height:1.12!important}
-  #services article.s a.go{display:inline-block!important;margin-top:14px!important;color:#4B3828!important;font-size:16px!important;line-height:1.4!important;text-decoration:underline!important;text-underline-offset:4px!important}
-}
-@media (max-width:700px){
-  main>section:first-child>img{height:auto!important;max-height:250px!important;width:100%!important;object-fit:contain!important}
-  #services article.s{min-height:220px!important;padding:28px 24px!important;gap:28px!important}
-  #services article.s a.go{display:inline-block!important;margin-top:12px!important;color:#4B3828!important;font-size:16px!important;line-height:1.4!important;text-decoration:underline!important;text-underline-offset:4px!important}
-}
 </style></head>
 <body style="background:#F5F0E6;color:#242321;font-family:'DM Sans',sans-serif;font-size:18px"><div id="bar" aria-hidden="true"></div><header style="width:100%;max-width:none;margin:0;padding:28px max(24px,calc((100% - 1120px)/2 + 24px));display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:20px;border-bottom:1px solid #DED3C1">
 <a href="/home.html" style="font:600 36px 'Cormorant Garamond',serif;text-decoration:none">Scribhana</a>
