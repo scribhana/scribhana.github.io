@@ -138,3 +138,26 @@ html body header details.mobile-menu > nav[aria-label] > a {
   font-size: 14px !important;
   line-height: 1.35 !important;
 }
+
+
+/* Force the shared dropdown header on pages with legacy header rules. */
+html body > header > nav.desktop-nav {
+  display: none !important;
+  visibility: hidden !important;
+}
+html body > header > details.mobile-menu {
+  display: block !important;
+  visibility: visible !important;
+  position: relative !important;
+  flex: 0 0 auto !important;
+  margin-left: auto !important;
+}
+html body > header > details.mobile-menu > summary {
+  display: flex !important;
+}
+html body > header > details.mobile-menu > nav {
+  display: none !important;
+}
+html body > header > details.mobile-menu[open] > nav {
+  display: grid !important;
+}
