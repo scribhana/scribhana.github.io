@@ -112,7 +112,26 @@ function showNep(){
   if(x.prerequisite&&x.prerequisite!=='-'){const pre=document.createElement('small');pre.textContent='Prerequisite: '+x.prerequisite;card.append(pre);}
   const matches=PAPERS.filter(p=>p.section==='NEP'&&p.nepCategory===x.category&&p.program===x.program&&p.semester==='Semester '+x.semester&&p.paperCode===x.code&&p.title===x.title);
   if(matches.length){matches.forEach(p=>{const row=document.createElement('div');row.style.cssText='display:flex;gap:10px;flex-wrap:wrap;align-items:center';const y=document.createElement('span');y.textContent='Exam '+p.year;const a=document.createElement('a');a.className='btn';a.href=p.previewUrl;a.target='_blank';a.rel='noopener';a.textContent='Preview PDF';const d=document.createElement('a');d.className='btn';d.href=p.downloadUrl;d.target='_blank';d.rel='noopener';d.textContent='Download PDF';row.append(y,a,d);card.append(row);});}
-  else{const none=document.createElement('small');none.textContent='No question paper published for this subject yet.';card.append(none);}
+  else{
+   const none=document.createElement('small');none.textContent='No question paper published for this subject yet.';card.append(none);
+   const subjectInfo=[
+    'NEP category: '+x.category,
+    'Program / Department: '+x.program,
+    'Minor stream: '+(x.stream||''),
+    'Semester: '+(x.semester?'Semester '+x.semester:''),
+    'Paper code: '+(x.code||''),
+    'Subject: '+x.title,
+    '',
+    'Exam year: ',
+    '',
+    'I have a copy of this question paper. Please let me know how I can share it.'
+   ].join('\\n');
+   const subjectLine='NEP question paper: '+x.title+' ('+x.code+')';
+   const request=document.createElement('a');request.className='btn';request.textContent='Have this paper? Send it to us';
+   if(matchMedia('(pointer:coarse)').matches)request.href='mailto:scribhana@gmail.com?subject='+encodeURIComponent(subjectLine)+'&body='+encodeURIComponent(subjectInfo);
+   else{request.href='https://mail.google.com/mail/?view=cm&fs=1&to=scribhana@gmail.com&su='+encodeURIComponent(subjectLine)+'&body='+encodeURIComponent(subjectInfo);request.target='_blank';request.rel='noopener';}
+   card.append(request);
+  }
   box.append(card);
  });
 }
