@@ -1,5 +1,4 @@
-// Sends Scribhana form data directly to the Apps Script POST endpoint.
-// The browser keeps the visitor on Scribhana; files are stored in Drive by Apps Script.
+// Sends Scribhana form data to the submission endpoint without navigating away.
 (function () {
   if (typeof SCRIPT_URL === 'undefined' || !SCRIPT_URL) return;
 
@@ -27,7 +26,9 @@
       const isWriter = !!document.getElementById('wname');
       const prefix = isWriter ? 'w' : 'o';
       button.disabled = true;
-      status.textContent = 'Sending securely to Google Drive…';
+      const originalButtonText = button.textContent;
+      button.textContent = 'Preparing…';
+      status.textContent = 'Preparing your submission…';
 
       try {
         const input = form.querySelector('input[type=file]');
@@ -71,6 +72,8 @@
           website: value(isWriter ? 'wwebsite' : 'owebsite')
         };
         if (file) payload.file = await readFile(file);
+        button.textContent = 'Submitting…';
+        status.textContent = 'Sending your request…';
 
         // text/plain is a CORS-safelisted content type, so this avoids a preflight.
         // no-cors intentionally makes the response unreadable, but the POST reaches Apps Script.
@@ -83,7 +86,7 @@
 
         form.reset();
         form.dispatchEvent(new Event('input', {bubbles: true}));
-        status.textContent = 'Your request was sent from this browser, but this page cannot verify that Google accepted it. If you do not hear from Scribhana, please email scribhana@gmail.com.';
+        status.textContent = '';
         const dialog = document.getElementById('thanks');
         if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
       } catch (error) {
@@ -91,6 +94,7 @@
           ' Please try again, or email scribhana@gmail.com.';
       } finally {
         button.disabled = false;
+        button.textContent = originalButtonText;
         delete form.dataset.submitting;
       }
     });
