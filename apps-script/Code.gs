@@ -259,6 +259,7 @@ function saveSubmission(data) {
     name: name,
     contact: contact,
     college: clean(data.college, 180),
+    location: kind === 'writer' ? clean(data.location, 180) : '',
     workType: clean(data.workType, 120),
     subject: clean(data.subject, 240),
     deadline: kind === 'order' ? validateDeadline_(data.deadline) : '',
@@ -281,7 +282,8 @@ function saveSubmission(data) {
     'Contact: ' + contact,
     ...(kind === 'writer'
       ? [
-          'College: ' + record.college
+          'College: ' + record.college,
+          'Location: ' + record.location
         ]
       : [
           'Work type: ' + record.workType,
@@ -348,7 +350,7 @@ function appendSubmission_(r) {
     sheet.appendRow([
       r.id, r.submittedAt, r.type, sheetSafe_(r.name), sheetSafe_(r.contact), sheetSafe_(r.college),
       sheetSafe_(r.workType), sheetSafe_(r.subject), sheetSafe_(r.deadline), sheetSafe_(r.details), sheetSafe_(r.fileName),
-      r.fileUrl, r.status, r.studentId, r.termsVersion || '', r.termsAcceptedAt || ''
+      r.fileUrl, r.status, r.studentId, r.termsVersion || '', r.termsAcceptedAt || '', sheetSafe_(r.location || '')
     ]);
   } finally {
     lock.releaseLock();
@@ -382,6 +384,7 @@ function getSubmissionsSheet_() {
   }
   if (String(sheet.getRange(1,15).getValue()) !== 'Terms Version') sheet.getRange(1,15).setValue('Terms Version').setFontWeight('bold');
   if (String(sheet.getRange(1,16).getValue()) !== 'Terms Accepted At') sheet.getRange(1,16).setValue('Terms Accepted At').setFontWeight('bold');
+  if (String(sheet.getRange(1,17).getValue()) !== 'Location') sheet.getRange(1,17).setValue('Location').setFontWeight('bold');
   return sheet;
 }
 
@@ -445,6 +448,7 @@ function adminListSubmissions(token) {
     name: String(row[3] || ''),
     contact: String(row[4] || ''),
     college: String(row[5] || ''),
+    location: String(row[16] || ''),
     workType: String(row[6] || ''),
     subject: String(row[7] || ''),
     deadline: String(row[8] || ''),
