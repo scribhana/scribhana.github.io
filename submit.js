@@ -19,6 +19,8 @@
   document.querySelectorAll('form.s:not([data-email-submit])').forEach(form => {
     form.addEventListener('submit', async event => {
       event.preventDefault();
+      if (form.dataset.submitting === 'true') return;
+      form.dataset.submitting = 'true';
       const button = form.querySelector('[type=submit]');
       const status = form.querySelector('[role=status]');
       const value = id => (document.getElementById(id) || {}).value || '';
@@ -89,6 +91,7 @@
           ' Please try again, or email scribhana@gmail.com.';
       } finally {
         button.disabled = false;
+        delete form.dataset.submitting;
       }
     });
   });
