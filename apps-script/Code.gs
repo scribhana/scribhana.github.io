@@ -32,7 +32,11 @@ function doPost(e) {
   try {
     const raw = e && e.postData && e.postData.contents;
     if (!raw) throw new Error('Empty submission.');
+    // Reject oversized bodies before JSON parsing or base64 decoding.
+    if (raw.length > 15 * 1024 * 1024) throw new Error('Submission payload is too large.');
+    enforceGlobalPublicRateLimit_();
     const data = JSON.parse(raw);
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid submission payload.');
     const result = data.action === 'reportPyq' ? savePyqReport_(data) : data.action === 'reportResource' ? saveResourceReport_(data) : saveSubmission(data);
     return ContentService.createTextOutput(JSON.stringify(result))
       .setMimeType(ContentService.MimeType.JSON);
@@ -41,6 +45,24 @@ function doPost(e) {
       ok: false,
       error: err && err.message ? err.message : 'Submission failed.'
     })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+// Best-effort deployment-wide backstop for public POST traffic. Apps Script
+// does not reliably expose visitor IPs, so this is shared by submissions/reports.
+function enforceGlobalPublicRateLimit_() {
+  const cache = CacheService.getScriptCache();
+  const key = 'scribhana_public_post_count_v1';
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const count = Number(cache.get(key) || 0);
+    if (count >= 60) {
+      throw new Error('Scribhana is receiving too many requests right now. Please try again in a few minutes.');
+    }
+    cache.put(key, String(count + 1), 600);
+  } finally {
+    lock.releaseLock();
   }
 }
 
