@@ -219,6 +219,11 @@ html {
   scroll-padding-top: 92px;
 }
 
+html, body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
 body {
   min-width: 0;
   max-width: 100%;
