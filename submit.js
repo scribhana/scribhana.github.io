@@ -53,7 +53,11 @@
           }
         }
 
+        const requestId = (window.crypto && typeof window.crypto.randomUUID === 'function')
+          ? window.crypto.randomUUID()
+          : 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2);
         const payload = {
+          requestId: requestId,
           kind: isWriter ? 'writer' : 'order',
           name: value(prefix + 'name'),
           contact: contactValue,
