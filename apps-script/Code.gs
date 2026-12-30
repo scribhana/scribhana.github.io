@@ -200,6 +200,13 @@ function requireAdmin_(token) {
 function adminListSubmissions(token) {
   requireAdmin_(token);
   const sheet = getSubmissionsSheet_();
+  const existing = sheet.getDataRange().getValues();
+  for (let i=1;i<existing.length;i++) {
+    if (!String(existing[i][13] || '').trim() && String(existing[i][3] || '').trim() && String(existing[i][4] || '').trim()) {
+      const sid = getOrCreateStudent_(String(existing[i][3]),String(existing[i][4]));
+      sheet.getRange(i+1,14).setValue(sid);
+    }
+  }
   const values = sheet.getDataRange().getValues();
   if (values.length < 2) return [];
   return values.slice(1).map(row => ({
