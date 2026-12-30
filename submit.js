@@ -56,6 +56,15 @@
           }
         }
 
+        if (!isWriter) {
+          const consent = document.getElementById('termsAccepted');
+          if (!consent || !consent.checked) throw new Error('Please read and accept the Scribhana Terms & Conditions before requesting a quotation.');
+          if (!window.confirm('By continuing, you confirm that you have read and agree to the Scribhana Terms & Conditions. Do you agree?')) {
+            status.textContent = 'Submission cancelled. You can review the Terms & Conditions and try again whenever you are ready.';
+            return;
+          }
+        }
+
         const requestId = (window.crypto && typeof window.crypto.randomUUID === 'function')
           ? window.crypto.randomUUID()
           : 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2);
@@ -69,7 +78,9 @@
           subject: value('osub'),
           deadline: value('odate'),
           details: value('oreq'),
-          website: value(isWriter ? 'wwebsite' : 'owebsite')
+          website: value(isWriter ? 'wwebsite' : 'owebsite'),
+          termsAccepted: !isWriter,
+          termsVersion: !isWriter ? '2027-01-15' : ''
         };
         if (file) payload.file = await readFile(file);
         button.textContent = 'Submitting…';
