@@ -30,7 +30,7 @@ a:focus-visible,.btn:focus-visible,summary:focus-visible{outline:3px solid #A879
 .go{font-size:16px}
 main>section:first-child:has(h1 em)>div:first-child{flex-basis:520px!important}main>section h1{text-wrap:balance}
 @media(min-width:701px){main>section:first-child:has(h1 em) h1{font-size:clamp(48px,5.4vw,68px)!important;line-height:1.08!important}}
-article:is(:hover,:focus) .po{animation:print 1.4s ease-in-out infinite}@keyframes print{0%{transform:translateY(-4px)}60%,100%{transform:translateY(4px)}}
+article:is(:hover,:focus) .po{animation:print 1.4s ease-in-out 1 both}@keyframes print{0%{transform:translateY(-4px)}60%,100%{transform:translateY(4px)}}
 @media(prefers-reduced-motion:reduce){.po{animation:none!important}}
 .cta{display:flex;flex-wrap:wrap;gap:12px}.cta .btn{flex:0 0 auto;margin:0!important;text-align:center}
 
@@ -197,7 +197,7 @@ header nav a:hover::after,header nav a:focus-visible::after{transform:scaleX(1)}
 /* Printing & Binding: keep the paper-feed animation visible on touch screens */
 #services article:nth-child(4) .po{transform-box:fill-box;transform-origin:center}
 @media (hover:none) and (prefers-reduced-motion:no-preference){
-  #services article:nth-child(4) .po{animation:print 1.4s ease-in-out infinite}
+  #services article:nth-child(4) .po{animation:print 1.4s ease-in-out 1 both}
 }
 
 
