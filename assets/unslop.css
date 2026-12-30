@@ -1,0 +1,223 @@
+/* Scribhana visual refinement
+   Adapted from unslop by Damir Sokolovsky (https://github.com/heydamir/unslop)
+   Licensed under CC BY 4.0. Keep this attribution with this adaptation.
+   Preserve Scribhana's paper, ink, amber palette and existing type pairing. */
+:root {
+  --sh-paper: #F5F0E6;
+  --sh-paper-raised: #EEE5D8;
+  --sh-card: #DED3C1;
+  --sh-ink: #242321;
+  --sh-muted: #665E54;
+  --sh-accent: #A87945;
+  --sh-line: #DED3C1;
+  --sh-ease: cubic-bezier(.22, 1, .36, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  color: var(--sh-ink);
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 30 !important;
+  background: var(--sh-paper) !important;
+  border-bottom: 1px solid var(--sh-line) !important;
+  box-shadow: none !important;
+}
+
+header a {
+  transition: color 160ms var(--sh-ease) !important;
+}
+
+header .mobile-menu > summary {
+  border-radius: 6px !important;
+  transition: background-color 160ms var(--sh-ease), border-color 160ms var(--sh-ease) !important;
+}
+
+header .mobile-menu > summary:hover,
+header .mobile-menu > summary:focus-visible {
+  background: var(--sh-paper-raised) !important;
+}
+
+header .mobile-menu > nav {
+  border-radius: 8px !important;
+  box-shadow: 0 8px 24px rgba(36, 35, 33, .08) !important;
+}
+
+header .mobile-menu > nav a {
+  border-radius: 5px;
+  transition: background-color 140ms var(--sh-ease), color 140ms var(--sh-ease);
+}
+
+header .mobile-menu > nav a:hover,
+header .mobile-menu > nav a:focus-visible {
+  background: var(--sh-paper-raised);
+}
+
+a {
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+
+a:focus-visible,
+button:focus-visible,
+.btn:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--sh-accent) !important;
+  outline-offset: 3px !important;
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+.btn,
+button.btn,
+button,
+input,
+textarea,
+select {
+  border-radius: 6px;
+}
+
+.btn,
+button.btn {
+  min-height: 46px;
+  padding: 13px 20px;
+  transition: color 160ms var(--sh-ease), background-color 160ms var(--sh-ease), border-color 160ms var(--sh-ease) !important;
+  box-shadow: none !important;
+}
+
+.btn:hover,
+button.btn:hover {
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.btn::after {
+  display: none !important;
+}
+
+input,
+textarea,
+select {
+  border: 1px solid #B9AA96;
+  transition: border-color 160ms var(--sh-ease), background-color 160ms var(--sh-ease);
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline: 2px solid var(--sh-accent) !important;
+  outline-offset: 2px;
+  border-color: var(--sh-accent);
+}
+
+label {
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.service-card,
+.card,
+#cards .card {
+  border: 1px solid #CBBBA4;
+  border-radius: 8px;
+  box-shadow: none;
+  transition: background-color 160ms var(--sh-ease), border-color 160ms var(--sh-ease) !important;
+}
+
+article,
+article:hover,
+article:focus {
+  transform: none !important;
+}
+
+.service-card:hover,
+.service-card:focus,
+.card:hover,
+#cards .card:hover {
+  border-color: var(--sh-accent) !important;
+  transform: none !important;
+}
+
+.service-card .service-icon {
+  transition: transform 160ms var(--sh-ease);
+}
+
+.service-card:hover .service-icon,
+.service-card:focus .service-icon {
+  transform: translateY(-2px);
+}
+
+.tag {
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+.filters button,
+.btn.secondary {
+  border-radius: 6px;
+  transition: color 160ms var(--sh-ease), background-color 160ms var(--sh-ease), border-color 160ms var(--sh-ease) !important;
+}
+
+.filters button:hover,
+.filters button[aria-pressed="true"] {
+  transform: none !important;
+}
+
+.r,
+.s,
+.fl,
+.d,
+details[open] p {
+  animation: none !important;
+}
+
+.bb,
+.spark {
+  display: none !important;
+}
+
+.service-card.presentation-design:is(:hover, :focus) .service-icon,
+.service-card.project-support:is(:hover, :focus) .support-dot,
+.service-card.tuition-tutoring:is(:hover, :focus) .tutor-star {
+  animation: none !important;
+}
+
+@media (max-width: 700px) {
+  .btn,
+  button.btn {
+    min-height: 44px;
+  }
+
+  main {
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
+}
