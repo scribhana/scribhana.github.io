@@ -324,9 +324,29 @@ function getSubmissionsSheet_() {
 function adminLogin(password) {
   const expected = PropertiesService.getScriptProperties().getProperty(ADMIN_PASSWORD_PROPERTY);
   if (!expected) throw new Error('Admin password is not configured yet. Set SCRIBHANA_ADMIN_PASSWORD in Apps Script Project Settings > Script properties.');
-  if (String(password || '') !== expected) throw new Error('Incorrect password.');
+
+  // Shared deployment-wide throttle: at most 10 failed attempts per 15 minutes.
+  // Apps Script web apps do not reliably expose the visitor's client IP.
+  const cache = CacheService.getScriptCache();
+  const failureKey = 'scribhana_admin_login_failures_v1';
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const failures = Number(cache.get(failureKey) || 0);
+    if (failures >= 10) {
+      throw new Error('Too many failed login attempts. Please wait 15 minutes before trying again.');
+    }
+    if (String(password || '') !== expected) {
+      cache.put(failureKey, String(failures + 1), 900);
+      throw new Error('Incorrect password.');
+    }
+    cache.remove(failureKey);
+  } finally {
+    lock.releaseLock();
+  }
+
   const token = Utilities.getUuid() + Utilities.getUuid();
-  CacheService.getScriptCache().put('scribhana_admin_' + token, 'valid', 21600);
+  cache.put('scribhana_admin_' + token, 'valid', 21600);
   return {token: token};
 }
 
