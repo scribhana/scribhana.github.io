@@ -10,9 +10,15 @@ const PYQ_MAX_FILE_BYTES = 8 * 1024 * 1024;
 function doGet(e) {
   const params = e && e.parameter ? e.parameter : {};
   if (params.api === 'pyqs') return publicPyqFeed_(e);
+  if (params.api === 'resources') return publicResourceFeed_(e);
   if (params.view === 'pyq-admin') {
     return HtmlService.createHtmlOutputFromFile('PyqAdmin')
       .setTitle('Scribhana PYQ Manager')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  }
+  if (params.view === 'resources-admin') {
+    return HtmlService.createHtmlOutputFromFile('ResourceAdmin')
+      .setTitle('Scribhana Resource Manager')
       .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
   }
   if (params.view === 'admin') {
@@ -780,6 +786,99 @@ function pyqAdminDelete(token, id) {
   }
   throw new Error('Paper not found.');
 }
+
+
+function getResourceLibrary_() {
+  const r=getPyqResources_();
+  let sheet=r.ss.getSheetByName('Resources');
+  if(!sheet){
+    sheet=r.ss.insertSheet('Resources');
+    sheet.appendRow(['Resource ID','Created At','Title','Description','Resource Type','Department','Course','Semester','Subject','File Name','Drive File ID','Status','Published At']);
+    sheet.setFrozenRows(1);sheet.getRange(1,1,1,13).setFontWeight('bold');
+  }
+  let folder;
+  const props=PropertiesService.getScriptProperties();
+  const id=props.getProperty('SCRIBHANA_RESOURCES_FOLDER_ID');
+  if(id){try{folder=DriveApp.getFolderById(id);}catch(e){}}
+  if(!folder){folder=DriveApp.createFolder('Scribhana Study Resources');props.setProperty('SCRIBHANA_RESOURCES_FOLDER_ID',folder.getId());}
+  folder.setSharing(DriveApp.Access.PRIVATE,DriveApp.Permission.NONE);
+  return {sheet:sheet,folder:folder};
+}
+
+function resourceAdminInit(token){
+  requireAdmin_(token);
+  const r=getResourceLibrary_(),v=r.sheet.getDataRange().getValues();
+  return {items:v.length<2?[]:v.slice(1).map(x=>({id:String(x[0]),createdAt:x[1] instanceof Date?x[1].toISOString():String(x[1]||''),title:String(x[2]||''),description:String(x[3]||''),type:String(x[4]||''),department:String(x[5]||''),course:String(x[6]||''),semester:String(x[7]||''),subject:String(x[8]||''),fileName:String(x[9]||''),fileId:String(x[10]||''),status:String(x[11]||'Draft')})).reverse()};
+}
+
+function resourceAdminUpload(token,payload){
+  requireAdmin_(token);
+  if(!payload||!payload.file||!payload.file.data)throw new Error('Choose a file to upload.');
+  const title=clean(payload.title,140),description=clean(payload.description,1000);
+  if(!title)throw new Error('Enter a resource title.');
+  const type=clean(payload.type,50);
+  const allowedTypes=['Notes','Study Guide','Syllabus','Reference Material','Other'];
+  if(!allowedTypes.includes(type))throw new Error('Choose a resource type.');
+  const name=safeFileName_(clean(payload.file.name,100)||'resource',100);
+  const ext=name.includes('.')?name.split('.').pop().toLowerCase():'';
+  const allowed=['pdf','doc','docx','ppt','pptx','png','jpg','jpeg'];
+  if(!allowed.includes(ext))throw new Error('Use PDF, DOC, DOCX, PPT, PPTX, PNG or JPG files.');
+  const encoded=String(payload.file.data);
+  if(encoded.length>Math.ceil(8*1024*1024*4/3)+8)throw new Error('File must be 8 MB or smaller.');
+  const bytes=Utilities.base64Decode(encoded);
+  if(!bytes.length||bytes.length>8*1024*1024||!validFileSignature_(bytes,ext))throw new Error('The file content does not match its file type or exceeds 8 MB.');
+  const mime={pdf:'application/pdf',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',ppt:'application/vnd.ms-powerpoint',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg'}[ext];
+  const lib=getResourceLibrary_(),file=lib.folder.createFile(Utilities.newBlob(bytes,mime,name));
+  file.setSharing(DriveApp.Access.PRIVATE,DriveApp.Permission.NONE);
+  const id='RES-'+Utilities.getUuid().replace(/-/g,'').slice(0,10).toUpperCase();
+  lib.sheet.appendRow([id,new Date(),title,description,type,clean(payload.department,140),clean(payload.course,140),clean(payload.semester,50),clean(payload.subject,160),file.getName(),file.getId(),'Draft','']);
+  return {ok:true,id:id};
+}
+
+function resourceAdminSetStatus(token,id,status){
+  requireAdmin_(token);
+  if(!['Draft','Published','Archived'].includes(status))throw new Error('Invalid resource status.');
+  const lib=getResourceLibrary_(),v=lib.sheet.getDataRange().getValues();
+  for(let i=1;i<v.length;i++){
+    if(String(v[i][0])===String(id)){
+      const file=DriveApp.getFileById(String(v[i][10]));
+      if(status==='Published'){
+        file.setSharing(DriveApp.Access.ANYONE_WITH_LINK,DriveApp.Permission.VIEW);
+        lib.sheet.getRange(i+1,13).setValue(v[i][12]||new Date());
+      }else{
+        file.setSharing(DriveApp.Access.PRIVATE,DriveApp.Permission.NONE);
+        if(status==='Draft')lib.sheet.getRange(i+1,13).clearContent();
+      }
+      lib.sheet.getRange(i+1,12).setValue(status);
+      return {ok:true};
+    }
+  }
+  throw new Error('Resource not found.');
+}
+
+function resourceAdminDelete(token,id){
+  requireAdmin_(token);
+  const lib=getResourceLibrary_(),v=lib.sheet.getDataRange().getValues();
+  for(let i=1;i<v.length;i++)if(String(v[i][0])===String(id)){
+    const fileId=String(v[i][10]||'');
+    if(fileId)DriveApp.getFileById(fileId).setTrashed(true);
+    lib.sheet.deleteRow(i+1);return {ok:true};
+  }
+  throw new Error('Resource not found.');
+}
+
+function publicResourceFeed_(e){
+  const callback=String(e.parameter.callback||'');
+  if(!/^[A-Za-z_$][0-9A-Za-z_$]{0,50}$/.test(callback))return ContentService.createTextOutput('Invalid callback.').setMimeType(ContentService.MimeType.TEXT);
+  const lib=getResourceLibrary_(),v=lib.sheet.getDataRange().getDisplayValues(),items=[];
+  for(let i=1;i<v.length;i++){
+    const x=v[i];if(x[11]!=='Published')continue;
+    const fileId=String(x[10]||'');if(!fileId)continue;
+    items.push({id:x[0],title:x[2],description:x[3],type:x[4],department:x[5],course:x[6],semester:x[7],subject:x[8],fileName:x[9],previewUrl:'https://drive.google.com/file/d/'+encodeURIComponent(fileId)+'/preview',downloadUrl:'https://drive.google.com/uc?export=download&id='+encodeURIComponent(fileId)});
+  }
+  return ContentService.createTextOutput(callback+'('+JSON.stringify({resources:items})+');').setMimeType(ContentService.MimeType.JAVASCRIPT);
+}
+
 
 function publicPyqFeed_(e) {
   const callback=String(e.parameter.callback || '');
