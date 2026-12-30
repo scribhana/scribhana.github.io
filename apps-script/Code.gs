@@ -46,6 +46,10 @@ function saveSubmission(data) {
   if (String(data.website || '').trim()) throw new Error('Submission rejected.');
   const kind = data.kind === 'writer' ? 'writer' : data.kind === 'order' ? 'order' : '';
   if (!kind) throw new Error('Invalid submission type.');
+  const requestId = String(data.requestId || '').trim();
+  if (!/^[A-Za-z0-9_-]{12,100}$/.test(requestId)) throw new Error('Invalid submission request. Please refresh and try again.');
+  const previous = claimSubmissionRequest_(requestId);
+  if (previous) return previous;
 
   const rawName = String(data.name || '').trim();
   if (rawName.length > 50) throw new Error('Name must be 50 characters or fewer.');
@@ -136,7 +140,40 @@ function saveSubmission(data) {
       MailApp.sendEmail({to: contact, subject: 'Your Scribhana Student ID', body: 'Hello ' + name + ',\n\nYour Scribhana Student ID is: ' + studentId + '\n\nKeep this ID safe. You can use it to look up your Scribhana requests and orders.\n\n— Scribhana'});
     } catch (err) {}
   }
-  return {ok: true, studentId: studentId, fileUrl: fileUrl, emailSent: emailSent};
+  const response = {ok: true, studentId: studentId, fileUrl: fileUrl, emailSent: emailSent};
+  rememberSubmissionRequest_(requestId, response);
+  return response;
+}
+
+function submissionRequestCacheKey_(requestId) {
+  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(requestId));
+  return 'scribhana_request_' + Utilities.base64EncodeWebSafe(digest).replace(/=+$/,'').slice(0,40);
+}
+
+function claimSubmissionRequest_(requestId) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const cache = CacheService.getScriptCache();
+    const key = submissionRequestCacheKey_(requestId);
+    const existing = cache.get(key);
+    if (existing) {
+      try {
+        const parsed = JSON.parse(existing);
+        return {ok:true, duplicate:true, studentId:parsed.studentId || '', fileUrl:'', emailSent:false};
+      } catch (err) {
+        return {ok:true, duplicate:true, processing:true, studentId:'', fileUrl:'', emailSent:false};
+      }
+    }
+    cache.put(key, 'PROCESSING', 21600);
+    return null;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function rememberSubmissionRequest_(requestId, response) {
+  CacheService.getScriptCache().put(submissionRequestCacheKey_(requestId), JSON.stringify(response), 21600);
 }
 
 function appendSubmission_(r) {
