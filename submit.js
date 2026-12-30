@@ -123,7 +123,7 @@
           : [];
         const fullDetails = isWriter
           ? value('wtutorinfo')
-          : [value('oreq').trim(), ...serviceDetails].filter(Boolean).join('\\n\\n');
+          : [value('oreq').trim(), ...serviceDetails].filter(Boolean).join('\n\n');
         const payload = {
           requestId: requestId,
           kind: isWriter ? 'writer' : 'order',
