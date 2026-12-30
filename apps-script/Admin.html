@@ -64,6 +64,15 @@
         </table><div id="pdfReportsEmpty" class="empty hidden">No PDF problem reports yet.</div></div>
       </section>
 
+
+      <section class="panel" style="margin:18px 0">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <div><h2 style="font:24px Georgia,serif;margin:0 0 5px">Study resource reports</h2><p class="muted" style="margin:0">Review issues reported on published notes and study materials.</p></div>
+          <button id="refreshResourceReports" type="button">Refresh reports</button>
+        </div>
+        <p id="resourceReportMessage" class="muted" aria-live="polite"></p>
+        <div class="table-wrap"><table style="min-width:1000px"><thead><tr><th>Received</th><th>Resource</th><th>Student</th><th>Problem</th><th>Status</th></tr></thead><tbody id="resourceReportRows"></tbody></table><div id="resourceReportsEmpty" class="empty hidden">No study resource reports yet.</div></div>
+      </section>
       <div id="message" class="muted" aria-live="polite"></div>
       <div class="table-wrap"><table>
         <thead><tr><th>Received</th><th>Submission</th><th>Contact</th><th>Details</th><th>File</th><th>Status</th></tr></thead>
@@ -135,7 +144,7 @@
       byId('total').textContent=items.length;byId('pending').textContent=pending;byId('completed').textContent=completed;
       byId('empty').classList.toggle('hidden',items.length!==0);
       byId('message').textContent=items.length?'Showing latest submissions first.':'';
-      await loadPdfReports();
+      await loadPdfReports();\n      await loadResourceReports();
     }catch(err){showError('message',err);if((err.message||'').includes('session'))logout();}
   }
 
@@ -168,6 +177,25 @@
       byId('pdfReportsEmpty').classList.toggle('hidden',reports.length!==0);
       byId('pdfReportMessage').textContent=reports.length?reports.length+' report(s), newest first.':'';
     }catch(err){showError('pdfReportMessage',err);if((err.message||'').includes('session'))logout();}
+  }
+
+
+  async function loadResourceReports(){
+    byId('resourceReportMessage').textContent='Loading study resource reports…';
+    try{
+      const reports=await call('adminListResourceReports',token),body=byId('resourceReportRows');body.replaceChildren();
+      reports.forEach(item=>{
+        const tr=document.createElement('tr');
+        addCell(tr,textNode('span',item.submittedAt?new Date(item.submittedAt).toLocaleString():''));
+        const resource=document.createElement('div');resource.appendChild(textNode('strong',item.title||'Study resource'));resource.appendChild(textNode('small',[item.type,item.department,item.course,item.semester,item.subject].filter(Boolean).join(' · ')));resource.appendChild(textNode('small','Resource ID: '+item.resourceId));addCell(tr,resource);
+        const student=document.createElement('div');student.appendChild(textNode('strong',item.name));student.appendChild(textNode('small',item.contact));student.appendChild(textNode('small','Student ID: '+item.studentId));addCell(tr,student);
+        const issue=document.createElement('div');issue.appendChild(textNode('strong',item.issue));if(item.details)issue.appendChild(textNode('small',item.details));addCell(tr,issue);
+        const select=document.createElement('select');select.className='status';['Received','Under Review','Resolved','Rejected'].forEach(v=>{const o=textNode('option',v);o.value=v;select.appendChild(o);});select.value=item.status||'Received';
+        select.addEventListener('change',async()=>{select.disabled=true;byId('resourceReportMessage').textContent='Saving report status…';try{await call('adminUpdateResourceReportStatus',token,item.reportId,select.value);byId('resourceReportMessage').textContent='Report status saved.';await loadResourceReports();}catch(err){showError('resourceReportMessage',err);select.disabled=false;}});
+        addCell(tr,select);body.appendChild(tr);
+      });
+      byId('resourceReportsEmpty').classList.toggle('hidden',reports.length!==0);byId('resourceReportMessage').textContent=reports.length?reports.length+' report(s), newest first.':'';
+    }catch(err){showError('resourceReportMessage',err);if((err.message||'').includes('session'))logout();}
   }
 
   function logout(){token='';byId('dashboard').classList.add('hidden');byId('login').classList.remove('hidden');}
@@ -215,7 +243,7 @@
   byId('searchStudents').addEventListener('click',searchStudents);
   byId('studentSearch').addEventListener('keydown',e=>{if(e.key==='Enter')searchStudents();});
 
-  byId('refresh').addEventListener('click',load);byId('refreshPdfReports').addEventListener('click',loadPdfReports);byId('logout').addEventListener('click',logout);
+  byId('refresh').addEventListener('click',load);byId('refreshPdfReports').addEventListener('click',loadPdfReports);byId('refreshResourceReports').addEventListener('click',loadResourceReports);byId('logout').addEventListener('click',logout);
 })();
 </script>
 </body>
