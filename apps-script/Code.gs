@@ -170,6 +170,10 @@ function saveSubmission(data) {
   if (String(data.website || '').trim()) throw new Error('Submission rejected.');
   const kind = data.kind === 'writer' ? 'writer' : data.kind === 'order' ? 'order' : '';
   if (!kind) throw new Error('Invalid submission type.');
+  const termsVersion = '2027-01-15';
+  if (kind === 'order' && (data.termsAccepted !== true || String(data.termsVersion || '') !== termsVersion)) {
+    throw new Error('Please accept the current Scribhana Terms & Conditions before submitting an order request.');
+  }
   const requestId = String(data.requestId || '').trim();
   if (!/^[A-Za-z0-9_-]{12,100}$/.test(requestId)) throw new Error('Invalid submission request. Please refresh and try again.');
   const previous = claimSubmissionRequest_(requestId);
@@ -227,7 +231,9 @@ function saveSubmission(data) {
     details: clean(data.details, 3000),
     fileName: fileName,
     fileUrl: fileUrl,
-    status: 'Pending'
+    status: 'Pending',
+    termsVersion: kind === 'order' ? termsVersion : '',
+    termsAcceptedAt: kind === 'order' ? new Date() : ''
   };
   appendSubmission_(record);
 
@@ -308,7 +314,7 @@ function appendSubmission_(r) {
     sheet.appendRow([
       r.id, r.submittedAt, r.type, sheetSafe_(r.name), sheetSafe_(r.contact), sheetSafe_(r.college),
       sheetSafe_(r.workType), sheetSafe_(r.subject), sheetSafe_(r.deadline), sheetSafe_(r.details), sheetSafe_(r.fileName),
-      r.fileUrl, r.status, r.studentId
+      r.fileUrl, r.status, r.studentId, r.termsVersion || '', r.termsAcceptedAt || ''
     ]);
   } finally {
     lock.releaseLock();
@@ -340,6 +346,8 @@ function getSubmissionsSheet_() {
   if (sheet.getLastColumn() < 14 || String(sheet.getRange(1,14).getValue()) !== 'Scribhana Student ID') {
     sheet.getRange(1,14).setValue('Scribhana Student ID').setFontWeight('bold');
   }
+  if (String(sheet.getRange(1,15).getValue()) !== 'Terms Version') sheet.getRange(1,15).setValue('Terms Version').setFontWeight('bold');
+  if (String(sheet.getRange(1,16).getValue()) !== 'Terms Accepted At') sheet.getRange(1,16).setValue('Terms Accepted At').setFontWeight('bold');
   return sheet;
 }
 
