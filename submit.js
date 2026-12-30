@@ -113,6 +113,17 @@
         const requestId = (window.crypto && typeof window.crypto.randomUUID === 'function')
           ? window.crypto.randomUUID()
           : 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+        const serviceDetails = !isWriter
+          ? [...form.querySelectorAll('#serviceFields [data-extra]')]
+              .map(field => {
+                const answer = String(field.value || '').trim();
+                return answer ? field.dataset.extra + ': ' + answer : '';
+              })
+              .filter(Boolean)
+          : [];
+        const fullDetails = isWriter
+          ? value('wtutorinfo')
+          : [value('oreq').trim(), ...serviceDetails].filter(Boolean).join('\\n\\n');
         const payload = {
           requestId: requestId,
           kind: isWriter ? 'writer' : 'order',
@@ -123,7 +134,7 @@
           workType: isWriter ? value('wrole') : value('otype'),
           subject: value('osub'),
           deadline: value('odate'),
-          details: isWriter ? value('wtutorinfo') : value('oreq'),
+          details: fullDetails,
           website: value(isWriter ? 'wwebsite' : 'owebsite'),
           termsAccepted: !isWriter,
           termsVersion: !isWriter ? '2027-01-15' : ''
