@@ -199,7 +199,14 @@
     }catch(err){showError('resourceReportMessage',err);if((err.message||'').includes('session'))logout();}
   }
 
-  function logout(){token='';byId('dashboard').classList.add('hidden');byId('login').classList.remove('hidden');}
+  async function logout(){
+    const current=token;
+    token='';
+    try{if(current)await call('adminLogout',current);}catch(err){}
+    byId('dashboard').classList.add('hidden');
+    byId('login').classList.remove('hidden');
+    byId('password').value='';
+  }
 
   async function searchStudents(){
     const q=byId('studentSearch').value.trim();
