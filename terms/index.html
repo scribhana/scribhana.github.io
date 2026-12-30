@@ -17,12 +17,65 @@ header .desktop-nav{display:flex;align-items:center;gap:clamp(12px,1.8vw,24px);f
 main{max-width:900px;margin:auto;padding:64px 24px 100px}h1,h2,h3,.brand{font-family:'Cormorant Garamond',serif;font-weight:500}h1{font-size:clamp(48px,7vw,72px);line-height:1;margin:0 0 14px}h1 em{color:#A87945;font-style:normal}.intro{color:#776B5D;line-height:1.7;max-width:720px}.meta{display:flex;gap:10px 24px;flex-wrap:wrap;color:#776B5D;font-size:14px;margin:24px 0 34px}.notice{background:#DED3C1;padding:20px 24px;margin:30px 0 42px;border-left:3px solid #A87945}.terms-section{padding:26px 0;border-top:1px solid #DED3C1}.terms-section h2{font-size:32px;line-height:1.15;margin:0 0 12px}.terms-section p{margin:10px 0;color:#514b43}.terms-section ul,.terms-section ol{padding-left:24px;color:#514b43}.terms-section li{margin:6px 0}.terms-section a{overflow-wrap:anywhere}.endmark{margin-top:42px;padding:30px;background:#DED3C1;text-align:center}.endmark strong{font:600 28px 'Cormorant Garamond',serif}.endmark p{margin:6px 0 0;color:#514b43}footer{background:#242321;color:#F5F0E6;text-align:center;padding:52px 20px}footer a{color:#F5F0E6}footer p{margin:8px 0}footer .legal-links{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin-top:18px;font-size:14px}
 @media(max-width:700px){header{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;justify-content:space-between!important;align-items:center!important;gap:12px!important;padding:12px 14px!important}header .brand{font-size:29px}header .desktop-nav{display:none!important}header .mobile-menu{display:block!important;flex:0 0 auto!important;margin-left:auto!important}header .mobile-menu>nav{display:none!important}header .mobile-menu[open]>nav{display:flex!important}main{padding:44px 18px 70px}.terms-section{padding:22px 0}.terms-section h2{font-size:28px}.notice{padding:16px 18px}footer .legal-links{gap:12px 18px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+/* Final shared header alignment: brand left, compact navigation right */
+@media (min-width:1101px){
+  header{
+    display:flex!important;
+    flex-direction:row!important;
+    flex-wrap:nowrap!important;
+    justify-content:space-between!important;
+    align-items:center!important;
+    gap:16px!important;
+  }
+  header>a,header .brand{
+    flex:0 0 auto!important;
+    white-space:nowrap!important;
+  }
+  header .desktop-nav{
+    display:flex!important;
+    flex:0 1 auto!important;
+    min-width:0!important;
+    margin-left:auto!important;
+    justify-content:flex-end!important;
+    align-items:center!important;
+    flex-wrap:nowrap!important;
+    gap:clamp(7px,0.85vw,13px)!important;
+    white-space:nowrap!important;
+  }
+  header .desktop-nav a{
+    flex:0 0 auto!important;
+    white-space:nowrap!important;
+    font-size:13px!important;
+    line-height:1.3!important;
+  }
+  header .mobile-menu{display:none!important}
+}
+@media (max-width:1100px){
+  header{
+    display:flex!important;
+    flex-direction:row!important;
+    flex-wrap:nowrap!important;
+    justify-content:space-between!important;
+    align-items:center!important;
+    gap:12px!important;
+  }
+  header .desktop-nav{display:none!important}
+  header .mobile-menu{
+    display:block!important;
+    flex:0 0 auto!important;
+    margin-left:auto!important;
+  }
+  header .mobile-menu>nav{display:none!important}
+  header .mobile-menu[open]>nav{display:flex!important}
+}
+
 </style>
 </head>
 <body>
 <header>
 <a class="brand" href="/">Scribhana</a>
-<nav class="desktop-nav" aria-label="Main navigation"><a href="/#services">Services</a><a href="/order/">Order</a><a href="/pyqs/">PYQs</a><a href="/resources/">Resources</a><a href="/writer/">Apply as a writer</a><a href="/faq/">FAQ</a><a href="/terms/" aria-current="page">Terms</a><a href="/privacy/">Privacy Policy</a><a href="/privacy/">Privacy Policy</a><a href="mailto:scribhana@gmail.com">Contact</a></nav>
+<nav class="desktop-nav" aria-label="Main navigation"><a href="/#services">Services</a><a href="/order/">Order</a><a href="/pyqs/">PYQs</a><a href="/resources/">Resources</a><a href="/writer/">Apply as a writer</a><a href="/faq/">FAQ</a><a href="/terms/" aria-current="page">Terms</a><a href="/privacy/">Privacy Policy</a><a href="mailto:scribhana@gmail.com">Contact</a></nav>
 <details class="mobile-menu"><summary>Menu <span aria-hidden="true">▾</span></summary><nav aria-label="Mobile navigation"><a href="/#services">Services</a><a href="/order/">Order</a><a href="/pyqs/">PYQs</a><a href="/resources/">Resources</a><a href="/writer/">Apply as a writer</a><a href="/faq/">FAQ</a><a href="/terms/" aria-current="page">Terms</a><a href="/privacy/">Privacy Policy</a><a href="/privacy/">Privacy Policy</a><a href="mailto:scribhana@gmail.com">Contact</a></nav></details>
 </header>
 <main>
