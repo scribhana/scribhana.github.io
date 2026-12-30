@@ -103,6 +103,13 @@
           }
         }
 
+        if (isWriter) {
+          const role = value('wrole');
+          if (!['Writer','Tutor'].includes(role)) throw new Error('Please choose whether you are applying as a writer or tutor.');
+          if (role === 'Tutor' && !value('wtutorinfo').trim()) throw new Error('Please tell us which subjects you can teach and about your relevant experience.');
+          if (role === 'Writer' && (!file || !file.name)) throw new Error('Please upload a handwriting sample for your writer application.');
+        }
+
         const requestId = (window.crypto && typeof window.crypto.randomUUID === 'function')
           ? window.crypto.randomUUID()
           : 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2);
@@ -113,10 +120,10 @@
           contact: contactValue,
           college: value('wcollege'),
           location: value('wlocation'),
-          workType: value('otype'),
+          workType: isWriter ? value('wrole') : value('otype'),
           subject: value('osub'),
           deadline: value('odate'),
-          details: value('oreq'),
+          details: isWriter ? value('wtutorinfo') : value('oreq'),
           website: value(isWriter ? 'wwebsite' : 'owebsite'),
           termsAccepted: !isWriter,
           termsVersion: !isWriter ? '2027-01-15' : ''
