@@ -155,10 +155,11 @@ $('pdfReportForm').addEventListener('submit',async event=>{
  button.disabled=true;button.textContent='Sending…';status.textContent='Sending your report…';
  try{
   await fetch(SCRIPT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(payload)});
-  status.textContent='Thank you. Your report has been sent for review.';
+  await window.waitForScribhanaStatus(requestId, SCRIPT_URL);
+  status.textContent='Thank you. Your report has been received.';
   $('pdfReportForm').reset();
   setTimeout(()=>{$('pdfReportDialog').close();},1400);
- }catch(err){status.textContent='We could not send your report. Please try again or email scribhana@gmail.com.';}
+ }catch(err){status.textContent=(err&&err.message)||'We could not confirm your report. Please try again or email scribhana@gmail.com.';}
  finally{button.disabled=false;button.textContent='Send report';}
 });
 
@@ -259,4 +260,4 @@ if(!marked&&!recent)return;try{sessionStorage.removeItem('sent')}catch(e){}
 document.getElementById('thanks').showModal();if(marked)history.replaceState(null,'',location.pathname)}
 const nav=performance.getEntriesByType('navigation')[0];thank(nav&&nav.type==='back_forward');
 })();
-</script></body></html>
+</script><script src="../status.js"></script></body></html>
