@@ -116,7 +116,7 @@
         try{when=new Date(item.submittedAt).toLocaleString();}catch(e){}
         addCell(tr,textNode('span',when));
         const who=document.createElement('div');who.appendChild(textNode('strong',item.name));
-        who.appendChild(textNode('small',(item.type==='writer'?'Writer application':'Order request')+(item.college?' · '+item.college:'')));
+        who.appendChild(textNode('small',(item.type==='writer'?'Writer application':'Order request')+(item.college?' · '+item.college:'')+(item.location?' · Based in: '+item.location:'')));
         if(item.studentId)who.appendChild(textNode('small','Student ID: '+item.studentId));
         addCell(tr,who);
         const contact=document.createElement('div');contact.appendChild(textNode('div',item.contact));
