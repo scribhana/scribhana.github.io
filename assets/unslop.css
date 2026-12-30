@@ -182,24 +182,7 @@ article:focus {
   transform: none !important;
 }
 
-.r,
-.s,
-.fl,
-.d,
-details[open] p {
-  animation: none !important;
-}
-
-.bb,
-.spark {
-  display: none !important;
-}
-
-.service-card.presentation-design:is(:hover, :focus) .service-icon,
-.service-card.project-support:is(:hover, :focus) .support-dot,
-.service-card.tuition-tutoring:is(:hover, :focus) .tutor-star {
-  animation: none !important;
-}
+/* Original page animations and service micro-interactions are intentionally preserved. */
 
 @media (max-width: 700px) {
   .btn,
