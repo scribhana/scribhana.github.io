@@ -131,9 +131,9 @@ function saveSubmission(data) {
   } catch (err) {
     emailSent = false;
   }
-  if (/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(contact)) {
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact)) {
     try {
-      MailApp.sendEmail({to: contact, subject: 'Your Scribhana Student ID', body: 'Hello ' + name + ',\\n\\nYour Scribhana Student ID is: ' + studentId + '\\n\\nKeep this ID safe. You can use it to look up your Scribhana requests and orders.\\n\\n— Scribhana'});
+      MailApp.sendEmail({to: contact, subject: 'Your Scribhana Student ID', body: 'Hello ' + name + ',\n\nYour Scribhana Student ID is: ' + studentId + '\n\nKeep this ID safe. You can use it to look up your Scribhana requests and orders.\n\n— Scribhana'});
     } catch (err) {}
   }
   return {ok: true, studentId: studentId, fileUrl: fileUrl, emailSent: emailSent};
