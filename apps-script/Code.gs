@@ -330,6 +330,12 @@ function adminLogin(password) {
   return {token: token};
 }
 
+function adminLogout(token) {
+  requireAdmin_(token);
+  CacheService.getScriptCache().remove('scribhana_admin_' + token);
+  return {ok:true};
+}
+
 function requireAdmin_(token) {
   if (!token || CacheService.getScriptCache().get('scribhana_admin_' + token) !== 'valid') {
     throw new Error('Your admin session has expired. Please log in again.');
