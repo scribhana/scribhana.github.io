@@ -97,7 +97,7 @@
         if (!isWriter) {
           const consent = document.getElementById('termsAccepted');
           if (!consent || !consent.checked) throw new Error('Please read and accept the Scribhana Terms & Conditions before requesting a quotation.');
-          if (!window.confirm('By continuing, you confirm that you have read and agree to the Scribhana Terms & Conditions. Do you agree?')) {
+          if (!window.confirm('By continuing, you confirm that you have read and agree to the Scribhana Terms & Conditions, version 2027-01-15. This submits a request for quotation, not a confirmed order. Do you agree?')) {
             status.textContent = 'Submission cancelled. You can review the Terms & Conditions and try again whenever you are ready.';
             return;
           }
