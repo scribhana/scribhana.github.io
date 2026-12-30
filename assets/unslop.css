@@ -414,3 +414,10 @@ table {
     transition-duration: .01ms !important;
   }
 }
+
+/* Shared card grids use one responsive column rule across the site. */
+#cards, #services > div, .service-grid, .resource-grid, .cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  align-items: stretch;
+}
