@@ -384,7 +384,7 @@ function getStudentDirectorySheet_() {
 }
 
 function normaliseStudentContact_(contact) {
-  return String(contact || '').replace(/\\s+/g,'').toLowerCase();
+  return String(contact || '').replace(/\s+/g,'').toLowerCase();
 }
 
 function getOrCreateStudent_(name, contact) {
@@ -816,8 +816,8 @@ function saveResourceReport_(data) {
   const name=String(data.name||'').trim();
   if(!/^[A-Za-z ]{1,50}$/.test(name))throw new Error('Enter your name using English letters and spaces (maximum 50 characters).');
   let contact=clean(data.contact,254);
-  if(/^\\d{10}$/.test(contact))contact='+91'+contact;
-  else if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(contact))throw new Error('Enter a valid 10-digit Indian phone number or a valid email address.');
+  if(/^\d{10}$/.test(contact))contact='+91'+contact;
+  else if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact))throw new Error('Enter a valid 10-digit Indian phone number or a valid email address.');
   const issues=['Incorrect or misleading content','Unreadable or damaged file','Wrong subject, course or semester','Duplicate resource','Other'];
   const issue=String(data.issue||'').trim();if(!issues.includes(issue))throw new Error('Choose the problem you noticed.');
   const resourceId=String(data.resourceId||'').trim();if(!resourceId)throw new Error('The resource could not be identified.');
@@ -829,7 +829,7 @@ function saveResourceReport_(data) {
   const reports=lib.reports;
   const reportId='RSR-'+Utilities.getUuid().replace(/-/g,'').slice(0,10).toUpperCase();
   reports.appendRow([reportId,new Date(),resourceId,resource[2],resource[4],resource[5],resource[6],resource[7],resource[8],issue,clean(data.details,1200),name,contact,studentId,'Received']);
-  try{MailApp.sendEmail({to:NOTIFY_EMAIL,subject:'Scribhana resource report · '+reportId,body:['A study resource problem was reported on Scribhana.','','Report ID: '+reportId,'Student ID: '+studentId,'Student: '+name,'Contact: '+contact,'Resource: '+resource[2],'Type: '+resource[4],'Department / Course: '+[resource[5],resource[6]].filter(Boolean).join(' · '),'Semester: '+resource[7],'Subject: '+resource[8],'Issue: '+issue,'Details: '+clean(data.details,1200)].join('\\n')});}catch(err){}
+  try{MailApp.sendEmail({to:NOTIFY_EMAIL,subject:'Scribhana resource report · '+reportId,body:['A study resource problem was reported on Scribhana.','','Report ID: '+reportId,'Student ID: '+studentId,'Student: '+name,'Contact: '+contact,'Resource: '+resource[2],'Type: '+resource[4],'Department / Course: '+[resource[5],resource[6]].filter(Boolean).join(' · '),'Semester: '+resource[7],'Subject: '+resource[8],'Issue: '+issue,'Details: '+clean(data.details,1200)].join('\n')});}catch(err){}
   const response={ok:true,reportId,studentId};rememberSubmissionRequest_(requestId,response);return response;
 }
 
