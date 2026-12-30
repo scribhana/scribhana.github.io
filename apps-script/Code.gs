@@ -36,7 +36,7 @@ function doPost(e) {
     const raw = e && e.postData && e.postData.contents;
     if (!raw) throw new Error('Empty submission.');
     const data = JSON.parse(raw);
-    const result = data.action === 'reportPyq' ? savePyqReport_(data) : saveSubmission(data);
+    const result = data.action === 'reportPyq' ? savePyqReport_(data) : data.action === 'reportResource' ? saveResourceReport_(data) : saveSubmission(data);
     return ContentService.createTextOutput(JSON.stringify(result))
       .setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
@@ -802,7 +802,50 @@ function getResourceLibrary_() {
   if(id){try{folder=DriveApp.getFolderById(id);}catch(e){}}
   if(!folder){folder=DriveApp.createFolder('Scribhana Study Resources');props.setProperty('SCRIBHANA_RESOURCES_FOLDER_ID',folder.getId());}
   folder.setSharing(DriveApp.Access.PRIVATE,DriveApp.Permission.NONE);
-  return {sheet:sheet,folder:folder};
+  let reports=r.ss.getSheetByName('Resource Reports');
+  if(!reports){reports=r.ss.insertSheet('Resource Reports');reports.appendRow(['Report ID','Submitted At','Resource ID','Resource Title','Resource Type','Department','Course','Semester','Subject','Issue','Details','Student Name','Contact','Scribhana Student ID','Status']);reports.setFrozenRows(1);reports.getRange(1,1,1,15).setFontWeight('bold');}
+  return {sheet:sheet,folder:folder,reports:reports};
+}
+
+
+function saveResourceReport_(data) {
+  if (!data || typeof data !== 'object') throw new Error('Invalid report.');
+  const requestId=String(data.requestId||'').trim();
+  if(!/^[A-Za-z0-9_-]{12,100}$/.test(requestId))throw new Error('Invalid report request. Please refresh and try again.');
+  const previous=claimSubmissionRequest_(requestId);if(previous)return previous;
+  const name=String(data.name||'').trim();
+  if(!/^[A-Za-z ]{1,50}$/.test(name))throw new Error('Enter your name using English letters and spaces (maximum 50 characters).');
+  let contact=clean(data.contact,254);
+  if(/^\\d{10}$/.test(contact))contact='+91'+contact;
+  else if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(contact))throw new Error('Enter a valid 10-digit Indian phone number or a valid email address.');
+  const issues=['Incorrect or misleading content','Unreadable or damaged file','Wrong subject, course or semester','Duplicate resource','Other'];
+  const issue=String(data.issue||'').trim();if(!issues.includes(issue))throw new Error('Choose the problem you noticed.');
+  const resourceId=String(data.resourceId||'').trim();if(!resourceId)throw new Error('The resource could not be identified.');
+  enforceSubmissionRateLimit_(contact);
+  const lib=getResourceLibrary_(),values=lib.sheet.getDataRange().getDisplayValues();
+  const resource=values.slice(1).find(row=>String(row[0])===resourceId&&String(row[11])==='Published');
+  if(!resource)throw new Error('This resource is no longer available. Please refresh and try again.');
+  const studentId=getOrCreateStudent_(name,contact);
+  const reports=lib.reports;
+  const reportId='RSR-'+Utilities.getUuid().replace(/-/g,'').slice(0,10).toUpperCase();
+  reports.appendRow([reportId,new Date(),resourceId,resource[2],resource[4],resource[5],resource[6],resource[7],resource[8],issue,clean(data.details,1200),name,contact,studentId,'Received']);
+  try{MailApp.sendEmail({to:NOTIFY_EMAIL,subject:'Scribhana resource report · '+reportId,body:['A study resource problem was reported on Scribhana.','','Report ID: '+reportId,'Student ID: '+studentId,'Student: '+name,'Contact: '+contact,'Resource: '+resource[2],'Type: '+resource[4],'Department / Course: '+[resource[5],resource[6]].filter(Boolean).join(' · '),'Semester: '+resource[7],'Subject: '+resource[8],'Issue: '+issue,'Details: '+clean(data.details,1200)].join('\\n')});}catch(err){}
+  const response={ok:true,reportId,studentId};rememberSubmissionRequest_(requestId,response);return response;
+}
+
+function adminListResourceReports(token) {
+  requireAdmin_(token);
+  const sheet=getResourceLibrary_().reports,values=sheet.getDataRange().getValues();
+  if(values.length<2)return [];
+  return values.slice(1).map(row=>({reportId:String(row[0]||''),submittedAt:row[1] instanceof Date?row[1].toISOString():String(row[1]||''),resourceId:String(row[2]||''),title:String(row[3]||''),type:String(row[4]||''),department:String(row[5]||''),course:String(row[6]||''),semester:String(row[7]||''),subject:String(row[8]||''),issue:String(row[9]||''),details:String(row[10]||''),name:String(row[11]||''),contact:String(row[12]||''),studentId:String(row[13]||''),status:String(row[14]||'Received')})).reverse();
+}
+
+function adminUpdateResourceReportStatus(token,reportId,status) {
+  requireAdmin_(token);
+  if(!['Received','Under Review','Resolved','Rejected'].includes(status))throw new Error('Invalid report status.');
+  const sheet=getResourceLibrary_().reports,values=sheet.getDataRange().getDisplayValues();
+  for(let i=1;i<values.length;i++)if(String(values[i][0])===String(reportId)){sheet.getRange(i+1,15).setValue(status);return {ok:true};}
+  throw new Error('Resource report not found.');
 }
 
 function resourceAdminInit(token){
