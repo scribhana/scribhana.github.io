@@ -2,4 +2,3 @@ User-agent: *
 Allow: /
 Disallow: /admin/
 Disallow: /pyq-admin/
-Sitemap: https://scribhana.github.io/sitemap.xml
