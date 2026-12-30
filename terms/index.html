@@ -175,5 +175,12 @@ main{max-width:900px;margin:auto;padding:64px 24px 100px}h1,h2,h3,.brand{font-fa
 <div class="endmark"><strong>SCRIBHANA — WORDS INTO WORK</strong><p>For questions regarding these Terms, contact <a href="mailto:scribhana@gmail.com">scribhana@gmail.com</a>.</p></div>
 </main>
 <footer><h2>Words into <em>Work.</em></h2><p>Have an enquiry or need help with something not covered here? Get in touch.</p><p><a href="mailto:scribhana@gmail.com">scribhana@gmail.com</a></p><p>© Scribhana — Words into Work</p><div class="legal-links" style="display:flex;justify-content:center;gap:18px;flex-wrap:wrap"><a href="/terms/" aria-current="page">Terms &amp; Conditions</a><a href="/privacy/">Privacy Policy</a><a href="mailto:scribhana@gmail.com">Contact</a></div></footer>
-</body>
+<script>
+document.querySelectorAll('header .mobile-menu > nav a').forEach(function(link){
+  link.addEventListener('click', function(){
+    var menu = link.closest('details.mobile-menu');
+    if (menu) menu.open = false;
+  });
+});
+</script></body>
 </html>
