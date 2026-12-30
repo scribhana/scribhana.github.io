@@ -42,7 +42,7 @@
           <div class="stat"><strong id="pending">0</strong><span class="muted">Pending</span></div>
           <div class="stat"><strong id="completed">0</strong><span class="muted">Completed</span></div>
         </div>
-        <div><a class="nav-button" href="https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=pyq-admin" target="_blank" rel="noopener">PYQ Manager</a> <button id="refresh" type="button">Refresh</button> <button id="logout" type="button">Log out</button></div>
+        <div><a class="nav-button" href="https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=pyq-admin" target="_blank" rel="noopener">PYQ Manager</a> <a class="nav-button" href="https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=resources-admin" target="_blank" rel="noopener">Resource Manager</a> <button id="refresh" type="button">Refresh</button> <button id="logout" type="button">Log out</button></div>
       </div>
       <section class="panel" style="margin:18px 0">
         <h2 style="font:24px Georgia,serif;margin:0 0 8px">Student directory</h2>
@@ -59,7 +59,7 @@
         </div>
         <p id="pdfReportMessage" class="muted" aria-live="polite"></p>
         <div class="table-wrap"><table style="min-width:900px">
-          <thead><tr><th>Received</th><th>Paper</th><th>Student</th><th>Problem</th><th>Status</th></tr></thead>
+          <thead><tr><th>Received</th><th>Paper</th><th>Student</th><th>Problem</th><th>Status</th><th>Action</th></tr></thead>
           <tbody id="pdfReportRows"></tbody>
         </table><div id="pdfReportsEmpty" class="empty hidden">No PDF problem reports yet.</div></div>
       </section>
@@ -71,11 +71,11 @@
           <button id="refreshResourceReports" type="button">Refresh reports</button>
         </div>
         <p id="resourceReportMessage" class="muted" aria-live="polite"></p>
-        <div class="table-wrap"><table style="min-width:1000px"><thead><tr><th>Received</th><th>Resource</th><th>Student</th><th>Problem</th><th>Status</th></tr></thead><tbody id="resourceReportRows"></tbody></table><div id="resourceReportsEmpty" class="empty hidden">No study resource reports yet.</div></div>
+        <div class="table-wrap"><table style="min-width:1000px"><thead><tr><th>Received</th><th>Resource</th><th>Student</th><th>Problem</th><th>Status</th><th>Action</th></tr></thead><tbody id="resourceReportRows"></tbody></table><div id="resourceReportsEmpty" class="empty hidden">No study resource reports yet.</div></div>
       </section>
       <div id="message" class="muted" aria-live="polite"></div>
       <div class="table-wrap"><table>
-        <thead><tr><th>Received</th><th>Submission</th><th>Contact</th><th>Details</th><th>File</th><th>Status</th></tr></thead>
+        <thead><tr><th>Received</th><th>Submission</th><th>Contact</th><th>Details</th><th>File</th><th>Status</th><th>Action</th></tr></thead>
         <tbody id="rows"></tbody>
       </table><div id="empty" class="empty hidden">No submissions yet. New applications and orders will appear here.</div></div>
     </section>
@@ -139,7 +139,7 @@
           try{await call('adminUpdateStatus',token,item.id,select.value);byId('message').textContent='Status saved.';await load();}
           catch(err){showError('message',err);select.disabled=false;}
         });
-        addCell(tr,select);byId('rows').appendChild(tr);
+        addCell(tr,select);const actions=document.createElement('div');const del=document.createElement('button');del.type='button';del.textContent='Delete';del.style.background='#9b3434';del.addEventListener('click',async()=>{if(!confirm('Delete this submission record? Any associated uploaded file will be moved to Google Drive Trash.'))return;del.disabled=true;try{await call('adminDeleteSubmission',token,item.id);byId('message').textContent='Submission deleted.';await load();}catch(err){showError('message',err);del.disabled=false;}});actions.appendChild(del);addCell(tr,actions);byId('rows').appendChild(tr);
       });
       byId('total').textContent=items.length;byId('pending').textContent=pending;byId('completed').textContent=completed;
       byId('empty').classList.toggle('hidden',items.length!==0);
@@ -173,7 +173,7 @@
           try{await call('adminUpdatePdfReportStatus',token,item.reportId,select.value);byId('pdfReportMessage').textContent='Report status saved.';await loadPdfReports();}
           catch(err){showError('pdfReportMessage',err);select.disabled=false;}
         });
-        addCell(tr,select);body.appendChild(tr);
+        addCell(tr,select);const actions=document.createElement('div');const del=document.createElement('button');del.type='button';del.textContent='Delete';del.style.background='#9b3434';del.addEventListener('click',async()=>{if(!confirm('Delete this PDF problem report? This cannot be undone from the dashboard.'))return;del.disabled=true;try{await call('adminDeletePdfReport',token,item.reportId);byId('pdfReportMessage').textContent='Report deleted.';await loadPdfReports();}catch(err){showError('pdfReportMessage',err);del.disabled=false;}});actions.appendChild(del);addCell(tr,actions);body.appendChild(tr);
       });
       byId('pdfReportsEmpty').classList.toggle('hidden',reports.length!==0);
       byId('pdfReportMessage').textContent=reports.length?reports.length+' report(s), newest first.':'';
@@ -193,7 +193,7 @@
         const issue=document.createElement('div');issue.appendChild(textNode('strong',item.issue));if(item.details)issue.appendChild(textNode('small',item.details));addCell(tr,issue);
         const select=document.createElement('select');select.className='status';['Received','Under Review','Resolved','Rejected'].forEach(v=>{const o=textNode('option',v);o.value=v;select.appendChild(o);});select.value=item.status||'Received';
         select.addEventListener('change',async()=>{select.disabled=true;byId('resourceReportMessage').textContent='Saving report status…';try{await call('adminUpdateResourceReportStatus',token,item.reportId,select.value);byId('resourceReportMessage').textContent='Report status saved.';await loadResourceReports();}catch(err){showError('resourceReportMessage',err);select.disabled=false;}});
-        addCell(tr,select);body.appendChild(tr);
+        addCell(tr,select);const actions=document.createElement('div');const del=document.createElement('button');del.type='button';del.textContent='Delete';del.style.background='#9b3434';del.addEventListener('click',async()=>{if(!confirm('Delete this study resource report? This cannot be undone from the dashboard.'))return;del.disabled=true;try{await call('adminDeleteResourceReport',token,item.reportId);byId('resourceReportMessage').textContent='Report deleted.';await loadResourceReports();}catch(err){showError('resourceReportMessage',err);del.disabled=false;}});actions.appendChild(del);addCell(tr,actions);body.appendChild(tr);
       });
       byId('resourceReportsEmpty').classList.toggle('hidden',reports.length!==0);byId('resourceReportMessage').textContent=reports.length?reports.length+' report(s), newest first.':'';
     }catch(err){showError('resourceReportMessage',err);if((err.message||'').includes('session'))logout();}
