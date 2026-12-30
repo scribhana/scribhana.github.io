@@ -44,6 +44,13 @@
         </div>
         <div><a class="nav-button" href="https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=pyq-admin" target="_blank" rel="noopener">PYQ Manager</a> <button id="refresh" type="button">Refresh</button> <button id="logout" type="button">Log out</button></div>
       </div>
+      <section class="panel" style="margin:18px 0">
+        <h2 style="font:24px Georgia,serif;margin:0 0 8px">Student directory</h2>
+        <p class="muted" style="margin:0 0 12px">Search by Scribhana Student ID, student name or contact details to see their complete submission history.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="studentSearch" class="field" style="flex:1;min-width:220px;margin:0" placeholder="e.g. SCR-12AB34CD, name or phone/email"><button id="searchStudents" type="button">Search</button></div>
+        <div id="studentResults" style="margin-top:12px"></div>
+        <div id="studentProfile" class="hidden" style="margin-top:16px;padding-top:16px;border-top:1px solid var(--line)"></div>
+      </section>
       <div id="message" class="muted" aria-live="polite"></div>
       <div class="table-wrap"><table>
         <thead><tr><th>Received</th><th>Submission</th><th>Contact</th><th>Details</th><th>File</th><th>Status</th></tr></thead>
@@ -88,6 +95,7 @@
         addCell(tr,textNode('span',when));
         const who=document.createElement('div');who.appendChild(textNode('strong',item.name));
         who.appendChild(textNode('small',(item.type==='writer'?'Writer application':'Order request')+(item.college?' · '+item.college:'')));
+        if(item.studentId)who.appendChild(textNode('small','Student ID: '+item.studentId));
         addCell(tr,who);
         const contact=document.createElement('div');contact.appendChild(textNode('div',item.contact));
         if(item.workType)contact.appendChild(textNode('small',item.workType));
@@ -117,6 +125,46 @@
     }catch(err){showError('message',err);if((err.message||'').includes('session'))logout();}
   }
   function logout(){token='';byId('dashboard').classList.add('hidden');byId('login').classList.remove('hidden');}
+
+  async function searchStudents(){
+    const q=byId('studentSearch').value.trim();
+    byId('studentResults').replaceChildren();byId('studentProfile').classList.add('hidden');
+    if(!q){byId('studentResults').textContent='Enter a Student ID, name or contact detail.';return;}
+    byId('studentResults').textContent='Searching…';
+    try{
+      const found=await call('adminSearchStudents',token,q);
+      const host=byId('studentResults');host.replaceChildren();
+      if(!found.length){host.textContent='No matching students found.';return;}
+      found.forEach(student=>{
+        const button=document.createElement('button');button.type='button';button.style.cssText='display:block;width:100%;text-align:left;margin:7px 0;background:#f7f2ed;color:var(--ink);border:1px solid var(--line)';
+        button.textContent=student.studentId+' · '+student.name+' · '+student.contact;
+        button.addEventListener('click',()=>openStudent(student.studentId));host.append(button);
+      });
+    }catch(err){byId('studentResults').textContent=err.message||String(err);}
+  }
+  async function openStudent(id){
+    const host=byId('studentProfile');host.classList.remove('hidden');host.textContent='Loading student history…';
+    try{
+      const student=await call('adminGetStudentProfile',token,id);host.replaceChildren();
+      const title=textNode('h3',student.name);title.style.cssText='font:24px Georgia,serif;margin:0 0 4px';host.append(title);
+      const meta=textNode('p',student.studentId+' · '+student.contact);meta.className='muted';host.append(meta);
+      const heading=textNode('h4','Requests and orders');heading.style.margin='16px 0 8px';host.append(heading);
+      if(!student.submissions.length){host.append(textNode('p','No orders or requests recorded yet.'));return;}
+      student.submissions.forEach(item=>{
+        const card=document.createElement('div');card.style.cssText='padding:12px 0;border-top:1px solid var(--line)';
+        const name=textNode('strong',item.workType||item.subject||item.type);card.append(name);
+        card.append(textNode('small',(item.type==='writer'?'Writer application':'Order')+' · '+new Date(item.submittedAt).toLocaleString()+' · '+item.status));
+        if(item.subject)card.append(textNode('small','Subject/file: '+item.subject));
+        if(item.deadline)card.append(textNode('small','Deadline: '+item.deadline));
+        if(item.details)card.append(textNode('small',item.details));
+        if(item.fileUrl){const a=textNode('a',item.fileName||'Open uploaded file');a.href=item.fileUrl;a.target='_blank';a.rel='noopener';card.append(a);}
+        host.append(card);
+      });
+    }catch(err){host.textContent=err.message||String(err);}
+  }
+  byId('searchStudents').addEventListener('click',searchStudents);
+  byId('studentSearch').addEventListener('keydown',e=>{if(e.key==='Enter')searchStudents();});
+
   byId('refresh').addEventListener('click',load);byId('logout').addEventListener('click',logout);
 })();
 </script>
