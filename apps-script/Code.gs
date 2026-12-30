@@ -209,6 +209,10 @@ function saveSubmission(data) {
   if (kind === 'writer' && applicationRole === 'Writer' && !(data.file && data.file.data)) throw new Error('A handwriting sample is required for writer applications.');
   if (kind === 'writer' && applicationRole === 'Tutor' && !String(data.details || '').trim()) throw new Error('Please provide the subjects you can teach and your relevant tutoring or teaching experience.');
   const termsVersion = '2027-01-15';
+  const privacyNoticeVersion = '2027-01-15';
+  if (data.privacyConsent !== true || String(data.privacyNoticeVersion || '') !== privacyNoticeVersion) {
+    throw new Error('Please provide consent to the current Scribhana Privacy Policy before submitting.');
+  }
   if (kind === 'order' && (data.termsAccepted !== true || String(data.termsVersion || '') !== termsVersion)) {
     throw new Error('Please accept the current Scribhana Terms & Conditions before submitting an order request.');
   }
@@ -272,7 +276,9 @@ function saveSubmission(data) {
     fileUrl: fileUrl,
     status: 'Pending',
     termsVersion: kind === 'order' ? termsVersion : '',
-    termsAcceptedAt: kind === 'order' ? new Date() : ''
+    termsAcceptedAt: kind === 'order' ? new Date() : '',
+    privacyNoticeVersion: privacyNoticeVersion,
+    privacyConsentAt: new Date()
   };
   appendSubmission_(record);
 
@@ -356,7 +362,8 @@ function appendSubmission_(r) {
     sheet.appendRow([
       r.id, r.submittedAt, r.type, sheetSafe_(r.name), sheetSafe_(r.contact), sheetSafe_(r.college),
       sheetSafe_(r.workType), sheetSafe_(r.subject), sheetSafe_(r.deadline), sheetSafe_(r.details), sheetSafe_(r.fileName),
-      r.fileUrl, r.status, r.studentId, r.termsVersion || '', r.termsAcceptedAt || '', sheetSafe_(r.location || '')
+      r.fileUrl, r.status, r.studentId, r.termsVersion || '', r.termsAcceptedAt || '', sheetSafe_(r.location || ''),
+      r.privacyNoticeVersion || '', r.privacyConsentAt || ''
     ]);
   } finally {
     lock.releaseLock();
@@ -391,6 +398,8 @@ function getSubmissionsSheet_() {
   if (String(sheet.getRange(1,15).getValue()) !== 'Terms Version') sheet.getRange(1,15).setValue('Terms Version').setFontWeight('bold');
   if (String(sheet.getRange(1,16).getValue()) !== 'Terms Accepted At') sheet.getRange(1,16).setValue('Terms Accepted At').setFontWeight('bold');
   if (String(sheet.getRange(1,17).getValue()) !== 'Location') sheet.getRange(1,17).setValue('Location').setFontWeight('bold');
+  if (String(sheet.getRange(1,18).getValue()) !== 'Privacy Notice Version') sheet.getRange(1,18).setValue('Privacy Notice Version').setFontWeight('bold');
+  if (String(sheet.getRange(1,19).getValue()) !== 'Privacy Consent At') sheet.getRange(1,19).setValue('Privacy Consent At').setFontWeight('bold');
   return sheet;
 }
 
