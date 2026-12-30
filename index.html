@@ -251,4 +251,11 @@ if(!marked&&!recent)return;try{sessionStorage.removeItem('sent')}catch(e){}
 document.getElementById('thanks').showModal();if(marked)history.replaceState(null,'',location.pathname)}
 const nav=performance.getEntriesByType('navigation')[0];thank(nav&&nav.type==='back_forward');
 })();
+</script><script>
+document.querySelectorAll('header .mobile-menu > nav a').forEach(function(link){
+  link.addEventListener('click', function(){
+    var menu = link.closest('details.mobile-menu');
+    if (menu) menu.open = false;
+  });
+});
 </script></body></html>
