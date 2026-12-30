@@ -144,7 +144,8 @@
       byId('total').textContent=items.length;byId('pending').textContent=pending;byId('completed').textContent=completed;
       byId('empty').classList.toggle('hidden',items.length!==0);
       byId('message').textContent=items.length?'Showing latest submissions first.':'';
-      await loadPdfReports();\n      await loadResourceReports();
+      await loadPdfReports();
+      await loadResourceReports();
     }catch(err){showError('message',err);if((err.message||'').includes('session'))logout();}
   }
 
