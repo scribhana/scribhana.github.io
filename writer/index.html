@@ -129,10 +129,20 @@ up.onchange=()=>{const f=up.files[0];const ext=f&&f.name.split('.').pop().toLowe
   update();
 })();
 </script><dialog id="thanks" style="border:1px solid #A87945;background:#F5F0E6;color:#242321;padding:32px;max-width:min(360px,90vw);text-align:center"><p style="margin:0 0 20px">Thank you for your submission! We appreciate you reaching out to Scribhana. We’ll review it and get back to you if needed.</p><form method="dialog" style="display:block"><button class="btn">OK</button></form></dialog><script src="../config.js"></script><script src="../submit.js"></script><script>
-document.querySelectorAll('header .mobile-menu > nav a').forEach(function(link){
-  link.addEventListener('click', function(){
-    var menu = link.closest('details.mobile-menu');
-    if (menu) menu.open = false;
+(function(){
+  var menus = document.querySelectorAll('header details.mobile-menu');
+  menus.forEach(function(menu){
+    menu.querySelectorAll('nav a').forEach(function(link){
+      link.addEventListener('click', function(){ menu.open = false; });
+    });
   });
-});
+  document.addEventListener('click', function(event){
+    menus.forEach(function(menu){
+      if (menu.open && !menu.contains(event.target)) menu.open = false;
+    });
+  });
+  document.addEventListener('keydown', function(event){
+    if (event.key === 'Escape') menus.forEach(function(menu){ menu.open = false; });
+  });
+})();
 </script></body></html>
