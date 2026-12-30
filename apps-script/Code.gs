@@ -9,6 +9,7 @@ const PYQ_MAX_FILE_BYTES = 8 * 1024 * 1024;
 
 function doGet(e) {
   const params = e && e.parameter ? e.parameter : {};
+  if (params.api === 'submission-status') return publicSubmissionStatus_(e);
   if (params.api === 'pyqs') return publicPyqFeed_(e);
   if (params.api === 'resources') return publicResourceFeed_(e);
   if (params.view === 'pyq-admin') {
@@ -29,23 +30,56 @@ function doGet(e) {
 }
 
 function doPost(e) {
+  let requestId = '';
   try {
     const raw = e && e.postData && e.postData.contents;
     if (!raw) throw new Error('Empty submission.');
     // Reject oversized bodies before JSON parsing or base64 decoding.
     if (raw.length > 15 * 1024 * 1024) throw new Error('Submission payload is too large.');
-    enforceGlobalPublicRateLimit_();
     const data = JSON.parse(raw);
     if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid submission payload.');
+    requestId = String(data.requestId || '').trim();
+    enforceGlobalPublicRateLimit_();
     const result = data.action === 'reportPyq' ? savePyqReport_(data) : data.action === 'reportResource' ? saveResourceReport_(data) : saveSubmission(data);
+    if (/^[A-Za-z0-9_-]{12,100}$/.test(requestId)) {
+      CacheService.getScriptCache().put('scribhana_submission_status_' + requestId, JSON.stringify({
+        state: result && result.processing ? 'processing' : result && result.ok ? 'complete' : 'error',
+        ok: !!(result && result.ok),
+        error: result && result.error ? String(result.error) : ''
+      }), 300);
+    }
     return ContentService.createTextOutput(JSON.stringify(result))
       .setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
+    const message = err && err.message ? err.message : 'Submission failed.';
+    if (/^[A-Za-z0-9_-]{12,100}$/.test(requestId)) {
+      CacheService.getScriptCache().put('scribhana_submission_status_' + requestId, JSON.stringify({
+        state: 'error', ok: false, error: message
+      }), 300);
+    }
     return ContentService.createTextOutput(JSON.stringify({
       ok: false,
-      error: err && err.message ? err.message : 'Submission failed.'
+      error: message
     })).setMimeType(ContentService.MimeType.JSON);
   }
+}
+
+function publicSubmissionStatus_(e) {
+  const params = e && e.parameter ? e.parameter : {};
+  const callback = String(params.callback || '');
+  const requestId = String(params.requestId || '').trim();
+  if (!/^[A-Za-z_$][0-9A-Za-z_$]{0,50}$/.test(callback) ||
+      !/^[A-Za-z0-9_-]{12,100}$/.test(requestId)) {
+    return ContentService.createTextOutput('Invalid status request.')
+      .setMimeType(ContentService.MimeType.TEXT);
+  }
+  const saved = CacheService.getScriptCache().get('scribhana_submission_status_' + requestId);
+  let result = {state: 'pending'};
+  if (saved) {
+    try { result = JSON.parse(saved); } catch (err) {}
+  }
+  return ContentService.createTextOutput(callback + '(' + JSON.stringify(result) + ');')
+    .setMimeType(ContentService.MimeType.JAVASCRIPT);
 }
 
 // Best-effort deployment-wide backstop for public POST traffic. Apps Script
