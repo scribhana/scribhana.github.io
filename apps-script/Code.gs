@@ -30,7 +30,7 @@ function doPost(e) {
     const raw = e && e.postData && e.postData.contents;
     if (!raw) throw new Error('Empty submission.');
     const data = JSON.parse(raw);
-    const result = saveSubmission(data);
+    const result = data.action === 'reportPyq' ? savePyqReport_(data) : saveSubmission(data);
     return ContentService.createTextOutput(JSON.stringify(result))
       .setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
@@ -39,6 +39,105 @@ function doPost(e) {
       error: err && err.message ? err.message : 'Submission failed.'
     })).setMimeType(ContentService.MimeType.JSON);
   }
+}
+
+
+function savePyqReport_(data) {
+  if (!data || typeof data !== 'object') throw new Error('Invalid report.');
+  const requestId = String(data.requestId || '').trim();
+  if (!/^[A-Za-z0-9_-]{12,100}$/.test(requestId)) throw new Error('Invalid report request. Please refresh and try again.');
+  const previous = claimSubmissionRequest_(requestId);
+  if (previous) return previous;
+
+  const rawName = String(data.name || '').trim();
+  if (!/^[A-Za-z ]{1,50}$/.test(rawName)) throw new Error('Enter your name using English letters and spaces (maximum 50 characters).');
+  let contact = clean(data.contact, 254);
+  if (/^\d{10}$/.test(contact)) contact = '+91' + contact;
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact)) throw new Error('Enter a valid 10-digit Indian phone number or a valid email address.');
+
+  const allowedIssues = ['Incorrect paper or subject','Unreadable or damaged PDF','Wrong semester or examination year','Duplicate paper','Other'];
+  const issue = String(data.issue || '').trim();
+  if (!allowedIssues.includes(issue)) throw new Error('Choose the problem you noticed.');
+  const details = clean(data.details, 1200);
+  const paperId = String(data.paperId || '').trim();
+  if (!paperId) throw new Error('The question paper could not be identified.');
+
+  enforceSubmissionRateLimit_(contact);
+  const resources = getPyqResources_();
+  const papers = resources.papers.getDataRange().getDisplayValues();
+  const paper = papers.slice(1).find(row => String(row[0]) === paperId && String(row[8]) === 'Published');
+  if (!paper) throw new Error('This paper is no longer available. Please refresh the PYQ page and try again.');
+
+  const studentId = getOrCreateStudent_(rawName, contact);
+  const reportId = 'RPT-' + Utilities.getUuid().replace(/-/g,'').slice(0,10).toUpperCase();
+  const sheet = resources.reports;
+  sheet.appendRow([
+    reportId, new Date(), paperId, String(paper[10] || 'Major'),
+    String(paper[1] || ''), String(paper[2] || ''), String(paper[3] || ''),
+    String(paper[4] || paper[15] || ''), String(paper[5] || ''),
+    issue, details, rawName, contact, studentId, 'Received'
+  ]);
+
+  const lines = [
+    'A question-paper issue was reported on Scribhana.',
+    '',
+    'Report ID: ' + reportId,
+    'Student ID: ' + studentId,
+    'Student: ' + rawName,
+    'Contact: ' + contact,
+    'Paper: ' + String(paper[4] || paper[15] || ''),
+    'Section: ' + String(paper[10] || 'Major'),
+    'Department / Programme: ' + String(paper[1] || paper[12] || ''),
+    'Course: ' + String(paper[2] || ''),
+    'Semester: ' + String(paper[3] || ''),
+    'Examination year: ' + String(paper[5] || ''),
+    'Issue: ' + issue,
+    'Additional details: ' + (details || 'None')
+  ];
+  try {
+    MailApp.sendEmail({to:NOTIFY_EMAIL,subject:'Scribhana PDF report · '+reportId,body:lines.join('\n')});
+  } catch (err) {}
+  const response = {ok:true,reportId:reportId,studentId:studentId};
+  rememberSubmissionRequest_(requestId,response);
+  return response;
+}
+
+function adminListPdfReports(token) {
+  requireAdmin_(token);
+  const sheet = getPyqResources_().reports;
+  const values = sheet.getDataRange().getValues();
+  if (values.length < 2) return [];
+  return values.slice(1).map(row => ({
+    reportId:String(row[0] || ''),
+    submittedAt:row[1] instanceof Date ? row[1].toISOString() : String(row[1] || ''),
+    paperId:String(row[2] || ''),
+    section:String(row[3] || ''),
+    department:String(row[4] || ''),
+    course:String(row[5] || ''),
+    semester:String(row[6] || ''),
+    subject:String(row[7] || ''),
+    year:String(row[8] || ''),
+    issue:String(row[9] || ''),
+    details:String(row[10] || ''),
+    name:String(row[11] || ''),
+    contact:String(row[12] || ''),
+    studentId:String(row[13] || ''),
+    status:String(row[14] || 'Received')
+  })).reverse();
+}
+
+function adminUpdatePdfReportStatus(token, reportId, status) {
+  requireAdmin_(token);
+  if (!['Received','Under Review','Resolved','Rejected'].includes(status)) throw new Error('Invalid report status.');
+  const sheet = getPyqResources_().reports;
+  const values = sheet.getDataRange().getDisplayValues();
+  for (let i=1;i<values.length;i++) {
+    if (String(values[i][0]) === String(reportId)) {
+      sheet.getRange(i+1,15).setValue(status);
+      return {ok:true};
+    }
+  }
+  throw new Error('PDF report not found.');
 }
 
 function saveSubmission(data) {
@@ -322,7 +421,8 @@ function adminGetStudentProfile(token, studentId) {
   const found = rows.slice(1).find(r => r[0] === id);
   if (!found) throw new Error('Student not found.');
   const submissions = adminListSubmissions(token).filter(r => r.studentId === id);
-  return {studentId:id,createdAt:found[1],name:found[2],contact:found[3],submissions:submissions};
+  const reports = adminListPdfReports(token).filter(r => r.studentId === id);
+  return {studentId:id,createdAt:found[1],name:found[2],contact:found[3],submissions:submissions,reports:reports};
 }
 
 function adminUpdateStatus(token, id, status) {
@@ -499,13 +599,20 @@ function getPyqResources_() {
     nep.appendRow(['Catalogue ID','Session','Category','Program / Department','Minor Stream','Semester','Paper Code','Title','Prerequisite','Subject Type','Component','Max IA','Max UE','Total','Credit']);
     nep.setFrozenRows(1);
   }
+  let reports = ss.getSheetByName('PDF Reports');
+  if (!reports) reports = ss.insertSheet('PDF Reports');
+  if (!reports.getLastRow()) {
+    reports.appendRow(['Report ID','Submitted At','Paper ID','Section','Department / Programme','Course','Semester','Subject','Exam Year','Issue','Details','Student Name','Contact','Scribhana Student ID','Status']);
+    reports.setFrozenRows(1);
+    reports.getRange(1,1,1,15).setFontWeight('bold');
+  }
   let categories = ss.getSheetByName('Categories');
   if (!categories) categories = ss.insertSheet('Categories');
   if (!categories.getLastRow()) {
     categories.appendRow(['Type','Value']);
     categories.setFrozenRows(1);
   }
-  return {folder:folder,ss:ss,papers:papers,categories:categories,nep:nep};
+  return {folder:folder,ss:ss,papers:papers,categories:categories,nep:nep,reports:reports};
 }
 
 function pyqAdminInit(token) {
