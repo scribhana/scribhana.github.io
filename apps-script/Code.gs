@@ -185,6 +185,17 @@ function adminListPdfReports(token) {
   })).reverse();
 }
 
+
+function adminDeletePdfReport(token, reportId) {
+  requireAdmin_(token);
+  const lock=LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sheet=getPyqResources_().reports, values=sheet.getDataRange().getDisplayValues();
+    for(let i=1;i<values.length;i++) if(String(values[i][0])===String(reportId)) { sheet.deleteRow(i+1); return {ok:true}; }
+    throw new Error('PDF report not found.');
+  } finally { lock.releaseLock(); }
+}
+
 function adminUpdatePdfReportStatus(token, reportId, status) {
   requireAdmin_(token);
   if (!['Received','Under Review','Resolved','Rejected'].includes(status)) throw new Error('Invalid report status.');
@@ -535,6 +546,21 @@ function adminGetStudentProfile(token, studentId) {
   const submissions = adminListSubmissions(token).filter(r => r.studentId === id);
   const reports = adminListPdfReports(token).filter(r => r.studentId === id);
   return {studentId:id,createdAt:found[1],name:found[2],contact:found[3],submissions:submissions,reports:reports};
+}
+
+
+function adminDeleteSubmission(token, id) {
+  requireAdmin_(token);
+  const lock=LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sheet=getSubmissionsSheet_(), values=sheet.getDataRange().getValues();
+    for(let i=1;i<values.length;i++) if(String(values[i][0])===String(id)) {
+      const fileUrl=String(values[i][11]||'');
+      if(fileUrl) { const match=fileUrl.match(/[-\\w]{25,}/); if(match) DriveApp.getFileById(match[0]).setTrashed(true); }
+      sheet.deleteRow(i+1); return {ok:true};
+    }
+    throw new Error('Submission not found.');
+  } finally { lock.releaseLock(); }
 }
 
 function adminUpdateStatus(token, id, status) {
@@ -950,6 +976,17 @@ function adminListResourceReports(token) {
   const sheet=getResourceLibrary_().reports,values=sheet.getDataRange().getValues();
   if(values.length<2)return [];
   return values.slice(1).map(row=>({reportId:String(row[0]||''),submittedAt:row[1] instanceof Date?row[1].toISOString():String(row[1]||''),resourceId:String(row[2]||''),title:String(row[3]||''),type:String(row[4]||''),department:String(row[5]||''),course:String(row[6]||''),semester:String(row[7]||''),subject:String(row[8]||''),issue:String(row[9]||''),details:String(row[10]||''),name:String(row[11]||''),contact:String(row[12]||''),studentId:String(row[13]||''),status:String(row[14]||'Received')})).reverse();
+}
+
+
+function adminDeleteResourceReport(token, reportId) {
+  requireAdmin_(token);
+  const lock=LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sheet=getResourceLibrary_().reports, values=sheet.getDataRange().getDisplayValues();
+    for(let i=1;i<values.length;i++) if(String(values[i][0])===String(reportId)) { sheet.deleteRow(i+1); return {ok:true}; }
+    throw new Error('Resource report not found.');
+  } finally { lock.releaseLock(); }
 }
 
 function adminUpdateResourceReportStatus(token,reportId,status) {
