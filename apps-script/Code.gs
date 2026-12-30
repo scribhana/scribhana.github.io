@@ -556,7 +556,7 @@ function adminDeleteSubmission(token, id) {
     const sheet=getSubmissionsSheet_(), values=sheet.getDataRange().getValues();
     for(let i=1;i<values.length;i++) if(String(values[i][0])===String(id)) {
       const fileUrl=String(values[i][11]||'');
-      if(fileUrl) { const match=fileUrl.match(/[-\\w]{25,}/); if(match) DriveApp.getFileById(match[0]).setTrashed(true); }
+      if(fileUrl) { const match=fileUrl.match(/[-\w]{25,}/); if(match) DriveApp.getFileById(match[0]).setTrashed(true); }
       sheet.deleteRow(i+1); return {ok:true};
     }
     throw new Error('Submission not found.');
