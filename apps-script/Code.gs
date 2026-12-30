@@ -222,6 +222,7 @@ function adminListSubmissions(token) {
 
 
 function getStudentDirectorySheet_() {
+  getSubmissionsSheet_();
   const ss = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty(SHEET_PROPERTY));
   let sheet = ss.getSheetByName('Students');
   if (!sheet) sheet = ss.insertSheet('Students');
