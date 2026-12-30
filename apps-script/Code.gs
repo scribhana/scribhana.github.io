@@ -84,7 +84,9 @@ function saveSubmission(data) {
     fileUrl = file.getUrl();
   }
 
+  const studentId = getOrCreateStudent_(name, contact);
   const record = {
+    studentId: studentId,
     id: Utilities.getUuid(),
     submittedAt: new Date(),
     type: kind,
@@ -106,6 +108,7 @@ function saveSubmission(data) {
     'A new submission was received on Scribhana.',
     '',
     'Type: ' + (kind === 'writer' ? 'Writer application' : 'Order request'),
+    'Scribhana Student ID: ' + studentId,
     'Name: ' + name,
     'Contact: ' + contact,
     ...(kind === 'writer'
@@ -128,7 +131,12 @@ function saveSubmission(data) {
   } catch (err) {
     emailSent = false;
   }
-  return {ok: true, fileUrl: fileUrl, emailSent: emailSent};
+  if (/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(contact)) {
+    try {
+      MailApp.sendEmail({to: contact, subject: 'Your Scribhana Student ID', body: 'Hello ' + name + ',\\n\\nYour Scribhana Student ID is: ' + studentId + '\\n\\nKeep this ID safe. You can use it to look up your Scribhana requests and orders.\\n\\n— Scribhana'});
+    } catch (err) {}
+  }
+  return {ok: true, studentId: studentId, fileUrl: fileUrl, emailSent: emailSent};
 }
 
 function appendSubmission_(r) {
@@ -139,7 +147,7 @@ function appendSubmission_(r) {
     sheet.appendRow([
       r.id, r.submittedAt, r.type, sheetSafe_(r.name), sheetSafe_(r.contact), sheetSafe_(r.college),
       sheetSafe_(r.workType), sheetSafe_(r.subject), sheetSafe_(r.deadline), sheetSafe_(r.details), sheetSafe_(r.fileName),
-      r.fileUrl, r.status
+      r.fileUrl, r.status, r.studentId
     ]);
   } finally {
     lock.releaseLock();
@@ -167,6 +175,9 @@ function getSubmissionsSheet_() {
     ]);
     sheet.setFrozenRows(1);
     sheet.getRange(1, 1, 1, 13).setFontWeight('bold');
+  }
+  if (sheet.getLastColumn() < 14 || String(sheet.getRange(1,14).getValue()) !== 'Scribhana Student ID') {
+    sheet.getRange(1,14).setValue('Scribhana Student ID').setFontWeight('bold');
   }
   return sheet;
 }
@@ -204,8 +215,69 @@ function adminListSubmissions(token) {
     details: String(row[9] || ''),
     fileName: String(row[10] || ''),
     fileUrl: String(row[11] || ''),
-    status: String(row[12] || 'Pending')
+    status: String(row[12] || 'Pending'),
+    studentId: String(row[13] || '')
   })).reverse();
+}
+
+
+function getStudentDirectorySheet_() {
+  const ss = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty(SHEET_PROPERTY));
+  let sheet = ss.getSheetByName('Students');
+  if (!sheet) sheet = ss.insertSheet('Students');
+  if (!sheet.getLastRow()) {
+    sheet.appendRow(['Scribhana Student ID','Created At','Name','Contact','Normalised Contact']);
+    sheet.setFrozenRows(1);
+    sheet.getRange(1,1,1,5).setFontWeight('bold');
+  }
+  return sheet;
+}
+
+function normaliseStudentContact_(contact) {
+  return String(contact || '').replace(/\\s+/g,'').toLowerCase();
+}
+
+function getOrCreateStudent_(name, contact) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sheet = getStudentDirectorySheet_();
+    const key = normaliseStudentContact_(contact);
+    const rows = sheet.getDataRange().getDisplayValues();
+    for (let i=1;i<rows.length;i++) {
+      if (rows[i][4] === key) {
+        if (rows[i][2] !== name) sheet.getRange(i+1,3).setValue(sheetSafe_(name));
+        return rows[i][0];
+      }
+    }
+    const id = 'SCR-' + Utilities.getUuid().replace(/-/g,'').slice(0,8).toUpperCase();
+    sheet.appendRow([id,new Date(),sheetSafe_(name),sheetSafe_(contact),key]);
+    return id;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function adminSearchStudents(token, query) {
+  requireAdmin_(token);
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) return [];
+  const sheet = getStudentDirectorySheet_();
+  const rows = sheet.getDataRange().getDisplayValues().slice(1);
+  return rows.filter(r => [r[0],r[2],r[3]].some(v => String(v).toLowerCase().includes(q)))
+    .slice(0,30).map(r => ({studentId:r[0],createdAt:r[1],name:r[2],contact:r[3]}));
+}
+
+function adminGetStudentProfile(token, studentId) {
+  requireAdmin_(token);
+  const id = String(studentId || '').trim().toUpperCase();
+  if (!/^SCR-[A-F0-9]{8}$/.test(id)) throw new Error('Enter a valid Scribhana Student ID.');
+  const sheet = getStudentDirectorySheet_();
+  const rows = sheet.getDataRange().getDisplayValues();
+  const found = rows.slice(1).find(r => r[0] === id);
+  if (!found) throw new Error('Student not found.');
+  const submissions = adminListSubmissions(token).filter(r => r.studentId === id);
+  return {studentId:id,createdAt:found[1],name:found[2],contact:found[3],submissions:submissions};
 }
 
 function adminUpdateStatus(token, id, status) {
