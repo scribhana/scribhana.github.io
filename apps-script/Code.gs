@@ -276,11 +276,11 @@ function saveSubmission(data) {
   };
   appendSubmission_(record);
 
-  const subject = kind === 'writer' ? 'New Scribhana writer application' : 'New Scribhana order request';
+  const subject = kind === 'writer' ? 'New Scribhana ' + applicationRole.toLowerCase() + ' application' : 'New Scribhana order request';
   const lines = [
     'A new submission was received on Scribhana.',
     '',
-    'Type: ' + (kind === 'writer' ? 'Writer application' : 'Order request'),
+    'Type: ' + (kind === 'writer' ? applicationRole + ' application' : 'Order request'),
     'Scribhana Student ID: ' + studentId,
     'Name: ' + name,
     'Contact: ' + contact,
