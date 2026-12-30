@@ -140,8 +140,10 @@ html body header details.mobile-menu > nav[aria-label] > a {
 }
 
 
-/* Desktop uses the full navigation; smaller screens use the compact menu. */
-@media (min-width: 1200px) {
+
+
+/* Restore desktop navigation and keep the compact dropdown on smaller screens. */
+@media (min-width: 1101px) {
   html body > header > nav.desktop-nav {
     display: flex !important;
     visibility: visible !important;
