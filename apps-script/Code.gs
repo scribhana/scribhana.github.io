@@ -13,18 +13,15 @@ function doGet(e) {
   if (params.api === 'resources') return publicResourceFeed_(e);
   if (params.view === 'pyq-admin') {
     return HtmlService.createHtmlOutputFromFile('PyqAdmin')
-      .setTitle('Scribhana PYQ Manager')
-      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+      .setTitle('Scribhana PYQ Manager');
   }
   if (params.view === 'resources-admin') {
     return HtmlService.createHtmlOutputFromFile('ResourceAdmin')
-      .setTitle('Scribhana Resource Manager')
-      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+      .setTitle('Scribhana Resource Manager');
   }
   if (params.view === 'admin') {
     return HtmlService.createHtmlOutputFromFile('Admin')
-      .setTitle('Scribhana Admin')
-      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+      .setTitle('Scribhana Admin');
   }
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('Scribhana secure submission bridge')
@@ -81,7 +78,7 @@ function savePyqReport_(data) {
     reportId, new Date(), paperId, String(paper[10] || 'Major'),
     String(paper[1] || ''), String(paper[2] || ''), String(paper[3] || ''),
     String(paper[4] || paper[15] || ''), String(paper[5] || ''),
-    issue, details, rawName, contact, studentId, 'Received'
+    issue, sheetSafe_(details), sheetSafe_(rawName), sheetSafe_(contact), studentId, 'Received'
   ]);
 
   const lines = [
@@ -477,10 +474,16 @@ function validateDeadline_(value) {
 function enforceSubmissionRateLimit_(contact) {
   const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(contact).toLowerCase());
   const key = 'scribhana_rate_' + Utilities.base64EncodeWebSafe(digest).slice(0, 32);
-  const cache = CacheService.getScriptCache();
-  const count = Number(cache.get(key) || 0);
-  if (count >= 5) throw new Error('Too many submissions from these contact details. Please try again later.');
-  cache.put(key, String(count + 1), 600);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const cache = CacheService.getScriptCache();
+    const count = Number(cache.get(key) || 0);
+    if (count >= 5) throw new Error('Too many submissions from these contact details. Please try again later.');
+    cache.put(key, String(count + 1), 600);
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function validFileSignature_(bytes, ext) {
@@ -828,7 +831,7 @@ function saveResourceReport_(data) {
   const studentId=getOrCreateStudent_(name,contact);
   const reports=lib.reports;
   const reportId='RSR-'+Utilities.getUuid().replace(/-/g,'').slice(0,10).toUpperCase();
-  reports.appendRow([reportId,new Date(),resourceId,resource[2],resource[4],resource[5],resource[6],resource[7],resource[8],issue,clean(data.details,1200),name,contact,studentId,'Received']);
+  reports.appendRow([reportId,new Date(),resourceId,resource[2],resource[4],resource[5],resource[6],resource[7],resource[8],issue,sheetSafe_(clean(data.details,1200)),sheetSafe_(name),sheetSafe_(contact),studentId,'Received']);
   try{MailApp.sendEmail({to:NOTIFY_EMAIL,subject:'Scribhana resource report · '+reportId,body:['A study resource problem was reported on Scribhana.','','Report ID: '+reportId,'Student ID: '+studentId,'Student: '+name,'Contact: '+contact,'Resource: '+resource[2],'Type: '+resource[4],'Department / Course: '+[resource[5],resource[6]].filter(Boolean).join(' · '),'Semester: '+resource[7],'Subject: '+resource[8],'Issue: '+issue,'Details: '+clean(data.details,1200)].join('\n')});}catch(err){}
   const response={ok:true,reportId,studentId};rememberSubmissionRequest_(requestId,response);return response;
 }
