@@ -109,9 +109,7 @@ button.btn:hover {
   box-shadow: none !important;
 }
 
-.btn::after {
-  display: none !important;
-}
+/* Keep the original reflective button shine animation. */
 
 input,
 textarea,
