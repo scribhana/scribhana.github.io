@@ -1,5 +1,6 @@
 # Deploy Scribhana static site to GitHub Pages (single production deployment at a time)
 name: Deploy static content to Pages
+run-name: Fresh Scribhana Pages deployment
 
 on:
   # Runs on pushes targeting the default branch
