@@ -140,24 +140,14 @@ html body header details.mobile-menu > nav[aria-label] > a {
 }
 
 
-/* Force the shared dropdown header on pages with legacy header rules. */
-html body > header > nav.desktop-nav {
-  display: none !important;
-  visibility: hidden !important;
-}
-html body > header > details.mobile-menu {
-  display: block !important;
-  visibility: visible !important;
-  position: relative !important;
-  flex: 0 0 auto !important;
-  margin-left: auto !important;
-}
-html body > header > details.mobile-menu > summary {
-  display: flex !important;
-}
-html body > header > details.mobile-menu > nav {
-  display: none !important;
-}
-html body > header > details.mobile-menu[open] > nav {
-  display: grid !important;
+/* Desktop uses the full navigation; smaller screens use the compact menu. */
+@media (min-width: 1200px) {
+  html body > header > nav.desktop-nav {
+    display: flex !important;
+    visibility: visible !important;
+  }
+  html body > header > details.mobile-menu {
+    display: none !important;
+    visibility: hidden !important;
+  }
 }
