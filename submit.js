@@ -112,6 +112,7 @@
           name: value(prefix + 'name'),
           contact: contactValue,
           college: value('wcollege'),
+          location: value('wlocation'),
           workType: value('otype'),
           subject: value('osub'),
           deadline: value('odate'),
