@@ -46,6 +46,7 @@ function doPost(e) {
       CacheService.getScriptCache().put('scribhana_submission_status_' + requestId, JSON.stringify({
         state: result && result.processing ? 'processing' : result && result.ok ? 'complete' : 'error',
         ok: !!(result && result.ok),
+        orderId: result && result.orderId ? String(result.orderId) : '',
         error: result && result.error ? String(result.error) : ''
       }), 300);
     }
