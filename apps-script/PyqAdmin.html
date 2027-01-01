@@ -121,7 +121,8 @@ html{scroll-behavior:smooth}
  const main=document.querySelector('main'); if(!main)return;
  const shell=document.createElement('div');shell.className='hs-main';
  main.parentNode.insertBefore(shell,main);shell.appendChild(main);
- const active=document.title.toLowerCase().includes('pyq')?'pyq':(document.title.toLowerCase().includes('resource')?'resources':'admin');
+ const route=new URLSearchParams(window.location.search).get('view');
+ const active=route==='pyq-admin'?'pyq':route==='resources-admin'?'resources':'admin';
  const links=[['admin','Admin Dashboard','https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=admin'],['pyq','PYQ Manager','https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=pyq-admin'],['resources','Resource Manager','https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=resources-admin']];
  const side=document.createElement('aside');side.className='hs-sidebar';
  side.innerHTML='<a class="hs-brand" href="https://scribhana.github.io/" target="_top"><img src="https://scribhana.github.io/logo.png" alt="Scribhana"><span><b>Scribhana</b><small>WORDS INTO WORK.</small></span></a><div class="hs-nav-label">WORKSPACE</div><nav class="hs-nav">'+links.map(([id,label,url])=>'<a '+(id===active?'class="active"':'')+' href="'+url+'" target="_top"><i>'+({admin:'⌂',pyq:'▤',resources:'▣'}[id])+'</i>'+label+'</a>').join('')+'</nav><div class="hs-side-foot"><span class="hs-dot"></span> Private workspace<small>Admin access only</small></div>';
