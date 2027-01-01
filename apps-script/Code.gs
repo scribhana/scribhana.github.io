@@ -471,6 +471,7 @@ function adminChangePassword(token,currentPassword,newPassword) {
   const next=String(newPassword||'');
   if(next.length<14||next.length>128)throw new Error('Use a new admin password between 14 and 128 characters.');
   if(!adminPasswordMatches_(String(currentPassword||'')))throw new Error('Your current password is incorrect.');
+  if(next===String(currentPassword||''))throw new Error('Choose a different password from your current one.');
   const salt=Utilities.getUuid()+Utilities.getUuid(),props=PropertiesService.getScriptProperties(),values={};
   values[ADMIN_PASSWORD_SALT_PROPERTY_]=salt;values[ADMIN_PASSWORD_HASH_PROPERTY_]=securityPbkdf2Hash_(next,salt);values[ADMIN_SESSION_VERSION_PROPERTY_]=Utilities.getUuid();
   props.setProperties(values);props.deleteProperty(ADMIN_PASSWORD_PROPERTY);
