@@ -1,5 +1,65 @@
 <!doctype html><html><head><base target="_top"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
 *{box-sizing:border-box}body{margin:0;background:#fffdf9;color:#25221f;font:15px/1.5 Arial}main{max-width:1100px;margin:auto;padding:24px 16px}.panel{background:white;border:1px solid #e8e1d9;border-radius:12px;padding:20px;margin:18px 0}h1,h2{font-family:Georgia,serif;font-weight:500}h1{font-size:30px;margin:0}h2{font-size:22px;margin:0 0 12px}.muted{color:#77716a}label{display:block;font-size:13px;font-weight:bold}input,select{display:block;width:100%;padding:11px;margin-top:6px;border:1px solid #d8d0c7;border-radius:7px;font:inherit}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}button{border:0;border-radius:7px;padding:10px 15px;background:#755b49;color:white;font:inherit;cursor:pointer}button:disabled{opacity:.5}.nav-button{display:inline-block;text-decoration:none;border-radius:7px;padding:10px 15px;background:#755b49;color:white;font:inherit;cursor:pointer}.nav-button:hover{background:#604938}.secondary{background:#eee8e1;color:#25221f}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}.msg{min-height:20px;color:#77716a}.error{color:#a52d2d}.hidden{display:none!important}.login{max-width:420px;margin:8vh auto}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:700px}td,th{text-align:left;padding:10px;border-bottom:1px solid #e8e1d9;vertical-align:top}th{font-size:12px;color:#766d63;background:#faf7f3}small{display:block;color:#77716a}.tag{background:#f2ece5;padding:3px 7px;border-radius:5px}@media(max-width:600px){.panel{padding:15px}}
+
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
+:root{--hs-paper:#F5F0E6;--hs-cream:#FBF8F1;--hs-ink:#242321;--hs-muted:#776B5D;--hs-line:#DED3C1;--hs-bronze:#A87945;--hs-bronze-dark:#815323}
+*{box-sizing:border-box}
+body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-family:'DM Sans',sans-serif!important;min-height:100vh}
+.hs-sidebar{position:fixed;inset:0 auto 0 0;width:252px;background:#242321;color:#F5F0E6;padding:25px 18px;display:flex;flex-direction:column;z-index:30;box-shadow:8px 0 28px #24232112}
+.hs-brand{display:flex;align-items:center;gap:12px;padding:4px 4px 26px;border-bottom:1px solid #ffffff24;color:#F5F0E6;text-decoration:none}
+.hs-brand img{width:54px;height:54px;object-fit:contain;border-radius:50%;background:#F5F0E6}
+.hs-brand b{display:block;font:600 27px/1 'Cormorant Garamond',serif;letter-spacing:.01em}
+.hs-brand small{display:block;margin-top:6px;font-size:9px;letter-spacing:.18em;color:#D8C7AE}
+.hs-nav-label{font-size:10px;letter-spacing:.18em;color:#AFA397;margin:28px 10px 10px}
+.hs-nav{display:grid;gap:6px}
+.hs-nav a{display:flex;align-items:center;gap:12px;padding:12px 13px;border-radius:6px;color:#EAE2D5;text-decoration:none;font-size:13px;font-weight:500;transition:.2s}
+.hs-nav a i{font-style:normal;width:20px;text-align:center;font-size:18px;color:#D2B28A}
+.hs-nav a:hover{background:#ffffff12;color:white}
+.hs-nav a.active{background:#A87945;color:#fff}
+.hs-nav a.active i{color:white}
+.hs-side-foot{margin-top:auto;border-top:1px solid #ffffff24;padding:18px 8px 2px;font-size:12px;color:#E8DDCE}
+.hs-side-foot small{display:block;color:#AFA397;margin:5px 0 0 15px}
+.hs-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#78B68A;margin-right:8px}
+.hs-main{margin-left:252px;min-width:0;min-height:100vh;padding:30px clamp(18px,3vw,46px)}
+.hs-main main,.hs-main .wrap{max-width:1440px!important;margin:0 auto!important;padding:0!important}
+.hs-main h1,.hs-main h2,.hs-main h3{font-family:'Cormorant Garamond',Georgia,serif!important;color:var(--hs-ink);letter-spacing:-.015em}
+.hs-main h1{font-size:clamp(34px,3vw,46px)!important;font-weight:600!important;margin:0 0 4px}
+.hs-main h2{font-size:27px!important;font-weight:600!important}
+.hs-main .sub,.hs-main .muted,.hs-main small{color:var(--hs-muted)!important}
+.hs-main .panel{background:var(--hs-cream)!important;border:1px solid var(--hs-line)!important;border-radius:10px!important;box-shadow:0 5px 18px #4c39200a;padding:24px!important;margin:18px 0!important}
+.hs-main button,.hs-main .nav-button,.hs-main .nav{background:var(--hs-ink)!important;color:var(--hs-paper)!important;border-radius:4px!important;padding:11px 17px!important;font:500 13px 'DM Sans',sans-serif!important;transition:background .2s,transform .2s}
+.hs-main button:hover,.hs-main .nav-button:hover,.hs-main .nav:hover{background:var(--hs-bronze-dark)!important;transform:translateY(-1px)}
+.hs-main button.secondary,.hs-main .secondary{background:#E8DFD1!important;color:var(--hs-ink)!important}
+.hs-main .danger,.hs-main button[style*="9b3434"],.hs-main button[style*="8c3029"]{background:#8F3932!important;color:#fff!important}
+.hs-main input,.hs-main select,.hs-main textarea,.hs-main .field{background:#FFFCF6!important;color:var(--hs-ink)!important;border:1px solid #CFC1AD!important;border-radius:4px!important;font:14px 'DM Sans',sans-serif!important;padding:12px 13px!important}
+.hs-main input:focus,.hs-main select:focus,.hs-main textarea:focus{outline:2px solid #A8794580!important;border-color:var(--hs-bronze)!important}
+.hs-main table{border-collapse:separate!important;border-spacing:0!important;background:#FFFCF6;border:1px solid var(--hs-line);border-radius:7px;overflow:hidden}
+.hs-main th{background:#EEE6D9!important;color:#655747!important;font:600 10px 'DM Sans',sans-serif!important;letter-spacing:.12em;text-transform:uppercase;padding:14px!important}
+.hs-main td{padding:14px!important;border-bottom:1px solid #E9E0D3!important;font-size:13px}
+.hs-main tr:last-child td{border-bottom:0!important}
+.hs-main .table-wrap,.hs-main .tablewrap{border:1px solid var(--hs-line)!important;border-radius:7px!important;background:#FFFCF6!important}
+.hs-main .stat{background:#EEE6D9!important;border:1px solid var(--hs-line);border-radius:7px!important;padding:16px 19px!important}
+.hs-main .stat strong{font:600 30px 'Cormorant Garamond',serif!important}
+.hs-main .tag{background:#E9DDCA!important;color:#62451F!important;border-radius:3px!important}
+.hs-main a{color:var(--hs-bronze-dark)}
+.hs-main .login{max-width:470px!important;margin:9vh auto!important}
+.hs-main .login h2{font-size:32px!important}
+@media(max-width:800px){
+ .hs-sidebar{position:sticky;top:0;width:100%;height:auto;padding:10px 14px;display:block}
+ .hs-brand{padding:0 0 9px;border:0}
+ .hs-brand img{width:38px;height:38px}
+ .hs-brand b{font-size:23px}
+ .hs-brand small{font-size:8px;margin-top:3px}
+ .hs-nav-label,.hs-side-foot{display:none}
+ .hs-nav{display:flex;gap:5px;overflow-x:auto;padding-top:8px}
+ .hs-nav a{white-space:nowrap;padding:9px 11px;font-size:12px;flex:0 0 auto}
+ .hs-nav a i{font-size:15px}
+ .hs-main{margin:0;padding:20px 13px}
+ .hs-main .panel{padding:16px!important}
+ .hs-main .toolbar{align-items:flex-start}
+}
+@media(prefers-reduced-motion:reduce){.hs-nav a,.hs-main button{transition:none!important}}
+
 </style></head><body><main>
 <header style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><h1>Scribhana · PYQ Manager</h1><p class="muted">Private paper uploads and publishing</p></div><a class="nav-button" href="https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=admin" target="_blank" rel="noopener">Submissions admin </a><a class="nav-button" href="https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=resources-admin" target="_blank" rel="noopener">Resource Manager</a><button id="logoutBtn" type="button">Log out</button></header>
 <section id="login" class="panel login"><h2>Admin sign in</h2><p class="muted">Use your existing Scribhana admin password.</p><form id="loginForm" action="#" onsubmit="return false;"><input id="password" type="password" autocomplete="current-password" placeholder="Admin password" required><div class="row"><button id="loginBtn" type="button">Log in</button></div></form><p id="loginMsg" class="msg error"></p></section>
@@ -17,6 +77,18 @@
 <div class="panel"><h2>Manage categories</h2><p class="muted">Add department, course, semester or subject suggestions.</p><div class="grid"><label>Category type<select id="categoryType"><option>Department</option><option>Course</option><option>Semester</option><option>Subject</option></select></label><label>New category<input id="categoryValue" placeholder="Category name"></label></div><div class="row"><button id="addCategory" type="button">Add category</button><span id="categoryMsg" class="msg"></span></div><div id="categorySummary" class="muted"></div></div>
 <div class="panel"><div class="row" style="justify-content:space-between;margin-top:0"><h2>PYQ library</h2><button id="refresh" class="secondary" type="button">Refresh</button></div><p class="muted">Review drafts, publish selected papers, or delete a paper.</p><div class="row"><button id="publish" type="button">Publish selected drafts</button><span id="listMsg" class="msg" aria-live="polite"></span></div><div class="tablewrap"><table><thead><tr><th>Select</th><th>Paper</th><th>Metadata</th><th>Status</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table></div></div>
 </section></main><script>
+(function(){
+ const main=document.querySelector('main'); if(!main)return;
+ const shell=document.createElement('div');shell.className='hs-main';
+ main.parentNode.insertBefore(shell,main);shell.appendChild(main);
+ const active=location.search.includes('pyq-admin')?'pyq':location.search.includes('resources-admin')?'resources':'admin';
+ const links=[['admin','Admin Dashboard','https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=admin'],['pyq','PYQ Manager','https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=pyq-admin'],['resources','Resource Manager','https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=resources-admin']];
+ const side=document.createElement('aside');side.className='hs-sidebar';
+ side.innerHTML='<a class="hs-brand" href="https://scribhana.github.io/" target="_top"><img src="https://scribhana.github.io/logo.png" alt="Scribhana"><span><b>Scribhana</b><small>WORDS INTO WORK.</small></span></a><div class="hs-nav-label">WORKSPACE</div><nav class="hs-nav">'+links.map(([id,label,url])=>'<a '+(id===active?'class="active"':'')+' href="'+url+'" target="_top"><i>'+({admin:'⌂',pyq:'▤',resources:'▣'}[id])+'</i>'+label+'</a>').join('')+'</nav><div class="hs-side-foot"><span class="hs-dot"></span> Private workspace<small>Admin access only</small></div>';
+ document.body.insertBefore(side,shell);
+})();
+</script>
+<script>
 (function(){let token='';const $=id=>document.getElementById(id);
 let NEP_SUBJECTS=[];const DATA={"Applied Art":[["B.F.A. Applied Art",8,"Semester"]],"Arabic":[["B.A. (Hons) Arabic",8,"Semester"]],"Architecture":[["B.Arch.",10,"Semester"]],"Art Education":[["B.F.A. Art Education",8,"Semester"]],"Biosciences":[["B.Sc. Biosciences",8,"Semester"]],"Biotechnology":[["B.Sc. Biotechnology",8,"Semester"]],"Centre for Interdisciplinary Research in Basic Sciences":[["B.Sc. Life Science with Computer Application",8,"Semester"]],"Centre for Physiotherapy":[["Bachelor of Physiotherapy",5,"Year"]],"Chemistry":[["B.Sc. (Hons) Chemistry",8,"Semester"]],"Civil Engineering":[["B.Tech. Civil Engineering",8,"Semester"],["B.Tech. Civil Engineering (Construction Technology)",8,"Semester"],["B.E. Civil Engineering (Evening)",6,"Semester"]],"Commerce & Business Studies":[["B.B.A.",8,"Semester"],["B.Com. (Hons)",8,"Semester"]],"Computer Engineering":[["B.Tech. Computer Engineering",8,"Semester"]],"Computer Science":[["B.Sc. (Hons) Computer Science",8,"Semester"]],"Deen Dayal Upadhyay Kaushal Kendra":[["B.Voc. Medical Laboratory Sciences",6,"Semester"],["B.Voc. Medical Electrophysiology",6,"Semester"],["B.Voc. Molecular Diagnostics",6,"Semester"]],"Design & Innovation":[["B.Des.",8,"Semester"]],"Dr. Zakir Husain Library":[["B.Lib.I.Sc.",2,"Semester"]],"Economics":[["B.A. (Hons) Economics",8,"Semester"]],"Electrical Engineering":[["B.Tech. Electrical Engineering",8,"Semester"],["B.E. Electrical Engineering (Evening)",6,"Semester"]],"Electronics & Communication":[["B.Tech. Electronics & Communication Engineering",8,"Semester"]],"English":[["B.A. (Hons) English",8,"Semester"]],"Faculty of Dentistry":[["B.D.S.",4,"Year"]],"Faculty of Engineering & Technology":[["B.Tech. Electrical & Computer Engineering",8,"Semester"],["B.Tech. Electronics (VLSI Design & Technology)",8,"Semester"],["B.Tech. Computer Science & Engineering (Data Sciences)",8,"Semester"],["B.Tech. Robotics & Artificial Intelligence",8,"Semester"],["B.Sc. Aeronautics",8,"Semester"]],"Faculty of Law":[["B.A. LL.B. (Hons)",10,"Semester"]],"Faculty of Sciences":[["B.Sc. (Multidisciplinary)",8,"Semester"]],"Faculty of Social Sciences":[["B.A. (Multidisciplinary)",8,"Semester"]],"Foreign Languages":[["B.A. (Hons) Korean Language",8,"Semester"],["B.A. (Hons) Turkish Language & Literature",8,"Semester"],["B.A. (Hons) French & Francophone Studies",8,"Semester"],["B.A. (Hons) Japanese Studies",8,"Semester"],["B.A. (Hons) German Studies",8,"Semester"],["B.A. (Hons) Uzbek Language, Literature & Culture",8,"Semester"],["B.A. (Hons) Spanish & Latin American Studies",8,"Semester"]],"Geography":[["B.A./B.Sc. (Hons) Geography",8,"Semester"]],"Hindi":[["B.A. (Hons) Hindi",8,"Semester"],["B.A. (Hons) Mass Media Hindi",8,"Semester"]],"History & Culture":[["B.A. (Hons) History",8,"Semester"]],"Islamic Studies":[["B.A. (Hons) Islamic Studies",8,"Semester"]],"Mathematics":[["B.Sc. (Hons) Mathematics",8,"Semester"],["B.Sc. (Hons) Applied Mathematics",8,"Semester"]],"Mechanical Engineering":[["B.Tech. Mechanical Engineering",8,"Semester"],["B.E. Mechanical Engineering (Evening)",6,"Semester"]],"Painting":[["B.F.A. Painting",8,"Semester"]],"Persian":[["B.A. (Hons) Persian",8,"Semester"]],"Physics":[["B.Sc. (Hons) Physics",8,"Semester"],["B.Voc. Solar Energy",8,"Semester"]],"Political Science":[["B.A. (Hons) Political Science",8,"Semester"]],"Psychology":[["B.A. (Hons) Psychology",8,"Semester"]],"Sanskrit":[["B.A. (Hons) Sanskrit",8,"Semester"]],"Sculpture":[["B.F.A. Sculpture",8,"Semester"]],"Social Work":[["B.A. (Hons) Social Work",8,"Semester"],["B.A. (Hons) Human Resource Management",8,"Semester"]],"Sociology":[["B.A. (Hons) Sociology",8,"Semester"]],"Teachers' Training & Non-formal Education":[["B.Ed.",4,"Semester"],["B.Ed. Special Education (Visual Impairment)",4,"Semester"],["B.Ed. Special Education (Specific Learning Disability)",4,"Semester"],["B.Ed. (Nursery Education)",4,"Semester"],["ITEP B.Sc. B.Ed. (Secondary)",8,"Semester"],["ITEP B.A. B.Ed. (Secondary)",8,"Semester"]],"Tourism & Hospitality Management":[["Bachelor of Hotel Management",8,"Semester"],["Bachelor of Tourism & Travel Management",8,"Semester"],["B.Voc. Food Production",6,"Semester"]],"Urdu":[["B.A. (Hons) Urdu",8,"Semester"]]};
 const seedRows=[];
