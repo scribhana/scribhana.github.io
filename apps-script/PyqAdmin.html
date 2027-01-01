@@ -60,9 +60,11 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
 }
 @media(prefers-reduced-motion:reduce){.hs-nav a,.hs-main button{transition:none!important}}
 
+
+.hs-password-wrap{position:relative;display:block;width:100%;min-width:0}.hs-password-wrap input{width:100%;padding-right:68px!important}.hs-password-toggle{position:absolute!important;right:7px!important;top:50%!important;transform:translateY(-50%)!important;margin:0!important;padding:6px 9px!important;background:transparent!important;color:#815323!important;border:0!important;box-shadow:none!important;font:600 12px 'DM Sans',Arial,sans-serif!important;cursor:pointer!important;z-index:2}.hs-password-toggle:hover{background:#eee6d9!important;transform:translateY(-50%)!important}
 </style></head><body><main>
 <header style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><h1>Scribhana · PYQ Manager</h1><p class="muted">Private paper uploads and publishing</p></div><a class="nav-button" href="https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=admin" target="_blank" rel="noopener">Submissions admin </a><a class="nav-button" href="https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=resources-admin" target="_blank" rel="noopener">Resource Manager</a><button id="logoutBtn" type="button">Log out</button></header>
-<section id="login" class="panel login"><h2>Admin sign in</h2><p class="muted">Use your existing Scribhana admin password.</p><form id="loginForm" action="#" onsubmit="return false;"><input id="password" type="password" autocomplete="current-password" placeholder="Admin password" required><div class="row"><button id="loginBtn" type="button">Log in</button></div></form><p id="loginMsg" class="msg error"></p></section>
+<section id="login" class="panel login"><h2>Admin sign in</h2><p class="muted">Use your existing Scribhana admin password.</p><form id="loginForm" action="#" onsubmit="return false;"><div class="hs-password-wrap"><input id="password" type="password" autocomplete="current-password" placeholder="Admin password" required><button class="hs-password-toggle" type="button" aria-label="Show password">Show</button></div><div class="row"><button id="loginBtn" type="button">Log in</button></div></form><p id="loginMsg" class="msg error"></p></section>
 <section id="app" class="hidden">
 <div class="panel"><h2>Upload question papers</h2><p class="muted">Bulk PDF upload. Files stay private drafts until published. Maximum 8 MB per PDF.</p><label>PYQ section<select id="section"><option value="Major">Major / Core PYQs</option><option value="NEP">NEP PYQs</option></select></label>
 <div id="majorFields"><div class="grid">
@@ -126,4 +128,6 @@ $('importNep').onclick=async()=>{$('importNep').disabled=true;msg('nepImportMsg'
 $('refresh').onclick=load;
 const saved=localStorage.getItem('scribhana_admin_session_v1');if(saved){token=saved;call('pyqAdminInit',token).then(()=>{$('login').classList.add('hidden');$('app').classList.remove('hidden');load();}).catch(()=>{localStorage.removeItem('scribhana_admin_session_v1');token='';});}
 })();
+
+document.querySelectorAll('input[type="password"]').forEach(input=>{const btn=input.parentElement.querySelector('.hs-password-toggle');if(btn)btn.addEventListener('click',()=>{const show=input.type==='password';input.type=show?'text':'password';btn.textContent=show?'Hide':'Show';btn.setAttribute('aria-label',show?'Hide password':'Show password');});});
 </script></body></html>
