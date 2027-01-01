@@ -36,5 +36,6 @@ $('changePassword').onclick=async()=>{const b=$('changePassword');b.disabled=tru
 $('availableBtn').onclick=async()=>{try{await call('writerSetAvailability',token,true);await refresh();}catch(e){msg('availabilityMsg',e.message,true);}};
 $('unavailableBtn').onclick=async()=>{try{await call('writerSetAvailability',token,false);await refresh();}catch(e){msg('availabilityMsg',e.message,true);}};
 $('refresh').onclick=refresh;$('logout').onclick=async()=>{try{await call('writerLogout',token);}catch(e){}token='';$('app').classList.add('hidden');$('login').classList.remove('hidden');$('who').textContent='';};
+setInterval(()=>{if(token)refresh();},30000);
 })();
 </script></body></html>
