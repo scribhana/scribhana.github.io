@@ -80,6 +80,8 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
 }
 @media(prefers-reduced-motion:reduce){.hs-nav a,.hs-main button{transition:none!important}}
 
+
+.hs-password-wrap{position:relative;display:block;width:100%;min-width:0}.hs-password-wrap input{width:100%;padding-right:68px!important}.hs-password-toggle{position:absolute!important;right:7px!important;top:50%!important;transform:translateY(-50%)!important;margin:0!important;padding:6px 9px!important;background:transparent!important;color:#815323!important;border:0!important;box-shadow:none!important;font:600 12px 'DM Sans',Arial,sans-serif!important;cursor:pointer!important;z-index:2}.hs-password-toggle:hover{background:#eee6d9!important;transform:translateY(-50%)!important}
 </style>
 </head>
 <body>
@@ -90,7 +92,7 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
       <h2 style="font:24px Georgia,serif;margin:0 0 8px">Admin sign in</h2>
       <p class="muted">Enter your private dashboard password.</p>
       <form id="loginForm">
-        <input id="password" class="field" type="password" autocomplete="current-password" placeholder="Admin password" required>
+        <div class="hs-password-wrap"><input id="password" class="field" type="password" autocomplete="current-password" placeholder="Admin password" required><button class="hs-password-toggle" type="button" aria-label="Show password">Show</button></div>
         <button id="loginButton" type="submit">Log in</button>
       </form>
       <p id="loginError" class="error" role="alert"></p>
@@ -111,11 +113,11 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
         <div class="table-wrap"><table><thead><tr><th>Writer</th><th>Email</th><th>Role</th><th>Availability</th><th>Account</th><th>Action</th></tr></thead><tbody id="writerRows"></tbody></table></div>
       </section>
       <section class="panel" style="margin:18px 0">
-        <h2 style="font:24px Georgia,serif;margin:0 0 8px">Student directory</h2>
-        <p class="muted" style="margin:0 0 12px">Search by Scribhana Student ID, student name or contact details to see their complete submission history.</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="studentSearch" class="field" style="flex:1;min-width:220px;margin:0" placeholder="e.g. SCR-12AB34CD, name or phone/email"><button id="searchStudents" type="button">Search</button></div>
-        <div id="studentResults" style="margin-top:12px"></div>
-        <div id="studentProfile" class="hidden" style="margin-top:16px;padding-top:16px;border-top:1px solid var(--line)"></div>
+        <h2 style="font:24px Georgia,serif;margin:0 0 8px">Order lookup</h2>
+        <p class="muted" style="margin:0 0 12px">Search by Order ID, student name or contact details to find an order quickly.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="orderSearch" class="field" style="flex:1;min-width:220px;margin:0" placeholder="e.g. SH-ORD-0001, name or phone/email"><button id="searchOrders" type="button">Search</button></div>
+        <div id="orderResults" style="margin-top:12px"></div>
+        <div id="orderProfile" class="hidden" style="margin-top:16px;padding-top:16px;border-top:1px solid var(--line)"></div>
       </section>
 
       <section class="panel" style="margin:18px 0">
@@ -196,7 +198,7 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
         addCell(tr,textNode('span',when));
         const who=document.createElement('div');who.appendChild(textNode('strong',item.name));
         who.appendChild(textNode('small',(item.type==='writer'?(item.workType==='Tutor'?'Tutor application':'Writer application'):'Order request')+(item.college?' · '+item.college:'')+(item.location?' · Based in: '+item.location:'')));
-        if(item.studentId)who.appendChild(textNode('small','Student ID: '+item.studentId));
+        if(item.type==='order'&&item.orderId)who.appendChild(textNode('small','Order ID: '+item.orderId));
         addCell(tr,who);
         const contact=document.createElement('div');contact.appendChild(textNode('div',item.contact));
         if(item.workType)contact.appendChild(textNode('small',item.workType));
@@ -268,7 +270,7 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
         paper.appendChild(textNode('small',[item.section,item.department,item.course,item.semester,'Exam '+item.year].filter(Boolean).join(' · ')));
         paper.appendChild(textNode('small','Paper ID: '+item.paperId));addCell(tr,paper);
         const student=document.createElement('div');
-        student.appendChild(textNode('strong',item.name));student.appendChild(textNode('small',item.contact));student.appendChild(textNode('small','Student ID: '+item.studentId));addCell(tr,student);
+        student.appendChild(textNode('strong',item.name));student.appendChild(textNode('small',item.contact));addCell(tr,student);
         const issue=document.createElement('div');
         issue.appendChild(textNode('strong',item.issue));if(item.details)issue.appendChild(textNode('small',item.details));addCell(tr,issue);
         const select=document.createElement('select');select.className='status';
