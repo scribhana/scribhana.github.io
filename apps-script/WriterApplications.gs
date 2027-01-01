@@ -115,7 +115,8 @@ function writerLogin(email, password) {
   const secret = String(password || '');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(address) || !secret) throw new Error('Enter your email and password.');
   const cache = CacheService.getScriptCache();
-  const failureKey = 'scribhana_writer_login_failures_v1';
+  const failureId = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, address, Utilities.Charset.UTF_8)).slice(0,24);
+  const failureKey = 'scribhana_writer_login_failures_' + failureId;
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
@@ -153,6 +154,7 @@ function writerChangePassword(token, newPassword) {
   const row = sheet.getRange(rowNumber,1,1,9).getValues()[0];
   if (String(row[7]) !== 'TRUE') throw new Error('This writer account is inactive.');
   if (String(row[6]).toUpperCase() !== 'TRUE') throw new Error('Your password has already been changed.');
+  if (writerPasswordHash_(password, String(row[4])) === String(row[5])) throw new Error('Choose a password different from your initial password.');
   const salt = Utilities.getUuid() + Utilities.getUuid();
   const hash = writerPasswordHash_(password, salt);
   sheet.getRange(rowNumber,5,1,3).setValues([[salt,hash,false]]);
