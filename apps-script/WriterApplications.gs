@@ -10,7 +10,7 @@ function adminListWriterReviews(token) {
   return submissions.filter(item => item.type === 'writer').map(item => {
     const review = decisions[String(item.id)] || {};
     const account = getWriterAccountForApplication_(String(item.id));
-    return Object.assign({}, item, {decision: review.decision || 'Pending', reviewedAt: review.reviewedAt || '', accountCreated: !!account, accountEmail: account ? account.email : ''});
+    return Object.assign({}, item, {decision: review.decision || 'Pending', reviewedAt: review.reviewedAt || '', accountCreated: !!account, accountEmail: account ? account.email : '', writerId: account ? account.writerId : ''});
   });
 }
 
@@ -58,7 +58,18 @@ function getWriterAccountsSheet_() {
     sheet.setFrozenRows(1);
     sheet.getRange(1,1,1,9).setFontWeight('bold');
   }
+  if (String(sheet.getRange(1,10).getValue()) !== 'Writer ID') sheet.getRange(1,10).setValue('Writer ID').setFontWeight('bold');
+  // Backfill a Writer ID for accounts created before this column was introduced.
+  const lastRow = sheet.getLastRow();
+  if (lastRow > 1) {
+    const ids = sheet.getRange(2,10,lastRow-1,1).getDisplayValues();
+    for (let i=0;i<ids.length;i++) if (!String(ids[i][0] || '').trim()) sheet.getRange(i+2,10).setValue(newWriterId_());
+  }
   return sheet;
+}
+
+function newWriterId_() {
+  return 'WR-' + Utilities.getUuid().replace(/-/g,'').slice(0,8).toUpperCase();
 }
 
 function getWriterAccountForApplication_(applicationId) {
@@ -66,7 +77,7 @@ function getWriterAccountForApplication_(applicationId) {
   const rows = sheet.getDataRange().getDisplayValues();
   for (let i=1;i<rows.length;i++) {
     if (String(rows[i][0]) === String(applicationId) && String(rows[i][7]) === 'TRUE') {
-      return {email:String(rows[i][3] || ''), name:String(rows[i][2] || '')};
+      return {email:String(rows[i][3] || ''), name:String(rows[i][2] || ''), writerId:String(rows[i][9] || '')};
     }
   }
   return null;
@@ -103,8 +114,9 @@ function adminCreateWriterAccount(token, applicationId, email, initialPassword) 
     if (rows.slice(1).some(row => String(row[3] || '').toLowerCase() === address && String(row[7]) === 'TRUE')) throw new Error('That email address is already used by another writer account.');
     const salt = Utilities.getUuid() + Utilities.getUuid();
     const hash = writerPasswordHash_(password, salt);
-    sheet.appendRow([id, application.studentId || '', application.name || '', address, salt, hash, true, true, new Date()]);
-    return {ok:true, email:address};
+    const writerId = newWriterId_();
+    sheet.appendRow([id, '', application.name || '', address, salt, hash, true, true, new Date(), writerId]);
+    return {ok:true, email:address, writerId:writerId};
   } finally {
     lock.releaseLock();
   }
@@ -127,7 +139,7 @@ function writerLogin(email, password) {
     let account = null;
     for (let i=1;i<rows.length;i++) {
       if (String(rows[i][3] || '').toLowerCase() === address && String(rows[i][7]) === 'TRUE') {
-        account = {row:i+1, name:String(rows[i][2] || ''), salt:String(rows[i][4] || ''), hash:String(rows[i][5] || ''), mustChange:String(rows[i][6]).toUpperCase() === 'TRUE'};
+        account = {row:i+1, name:String(rows[i][2] || ''), writerId:String(rows[i][9] || ''), salt:String(rows[i][4] || ''), hash:String(rows[i][5] || ''), mustChange:String(rows[i][6]).toUpperCase() === 'TRUE'};
         break;
       }
     }
@@ -138,7 +150,7 @@ function writerLogin(email, password) {
     cache.remove(failureKey);
     const session = Utilities.getUuid() + Utilities.getUuid();
     cache.put('scribhana_writer_' + session, String(account.row), 21600);
-    return {token:session, name:account.name, mustChangePassword:account.mustChange};
+    return {token:session, name:account.name, writerId:account.writerId, mustChangePassword:account.mustChange};
   } finally {
     lock.releaseLock();
   }
@@ -152,7 +164,7 @@ function writerChangePassword(token, newPassword) {
   if (password.length < 10 || password.length > 128) throw new Error('Your new password must be between 10 and 128 characters.');
   const sheet = getWriterAccountsSheet_();
   const row = sheet.getRange(rowNumber,1,1,9).getValues()[0];
-  if (String(row[7]) !== 'TRUE') throw new Error('This writer account is inactive.');
+  if (String(row[7]).toUpperCase() !== 'TRUE') throw new Error('This writer account is inactive.');
   if (String(row[6]).toUpperCase() !== 'TRUE') throw new Error('Your password has already been changed.');
   if (writerPasswordHash_(password, String(row[4])) === String(row[5])) throw new Error('Choose a password different from your initial password.');
   const salt = Utilities.getUuid() + Utilities.getUuid();
