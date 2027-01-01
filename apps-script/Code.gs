@@ -12,17 +12,11 @@ function doGet(e) {
   if (params.api === 'submission-status') return publicSubmissionStatus_(e);
   if (params.api === 'pyqs') return publicPyqFeed_(e);
   if (params.api === 'resources') return publicResourceFeed_(e);
-  if (params.view === 'pyq-admin') {
-    return HtmlService.createHtmlOutputFromFile('PyqAdmin')
-      .setTitle('Scribhana PYQ Manager');
-  }
-  if (params.view === 'resources-admin') {
-    return HtmlService.createHtmlOutputFromFile('ResourceAdmin')
-      .setTitle('Scribhana Resource Manager');
-  }
-  if (params.view === 'admin') {
-    return HtmlService.createHtmlOutputFromFile('Admin')
-      .setTitle('Scribhana Admin');
+  const tabs = {'admin': 'admin', 'pyq-admin': 'pyq', 'resources-admin': 'resources'};
+  if (Object.prototype.hasOwnProperty.call(tabs, params.view)) {
+    const page = HtmlService.createTemplateFromFile('Workspace');
+    page.tab = tabs[params.view];
+    return page.evaluate().setTitle('Scribhana Admin Workspace');
   }
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('Scribhana secure submission bridge')
