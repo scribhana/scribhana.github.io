@@ -177,3 +177,105 @@ function writerLogout(token) {
   CacheService.getScriptCache().remove('scribhana_writer_' + String(token || ''));
   return {ok:true};
 }
+
+
+// ── Writer workspace: assignments, work uploads and feedback ──
+function getWriterTasksSheet_() {
+  const book=getSubmissionsSheet_().getParent();
+  let sheet=book.getSheetByName('Writer Tasks');
+  if(!sheet){sheet=book.insertSheet('Writer Tasks');sheet.appendRow(['Task ID','Writer ID','Writer Email','Title','Instructions','Due Date','Status','Created At']);sheet.setFrozenRows(1);}
+  return sheet;
+}
+function getWriterWorkSheet_() {
+  const book=getSubmissionsSheet_().getParent();
+  let sheet=book.getSheetByName('Writer Work');
+  if(!sheet){sheet=book.insertSheet('Writer Work');sheet.appendRow(['Submission ID','Task ID','Writer ID','Writer Email','Submitted At','Note','File Name','Drive File URL','Status','Feedback']);sheet.setFrozenRows(1);}
+  return sheet;
+}
+function writerSessionAccount_(token) {
+  const rowNumber=Number(CacheService.getScriptCache().get('scribhana_writer_'+String(token||''))||0);
+  if(!rowNumber) throw new Error('Your session has expired. Please sign in again.');
+  const sheet=getWriterAccountsSheet_();
+  if(rowNumber<2||rowNumber>sheet.getLastRow()) throw new Error('Your session is no longer valid. Please sign in again.');
+  const row=sheet.getRange(rowNumber,1,1,10).getValues()[0];
+  if(String(row[7]).toUpperCase()!=='TRUE') throw new Error('This writer account is inactive.');
+  return {row:rowNumber,writerId:String(row[9]||''),name:String(row[2]||''),email:String(row[3]||'')};
+}
+function writerGetWorkspace(token) {
+  const account=writerSessionAccount_(token);
+  const taskSheet=getWriterTasksSheet_(), workSheet=getWriterWorkSheet_();
+  const tasks=taskSheet.getLastRow()>1?taskSheet.getRange(2,1,taskSheet.getLastRow()-1,8).getValues():[];
+  const works=workSheet.getLastRow()>1?workSheet.getRange(2,1,workSheet.getLastRow()-1,10).getValues():[];
+  const ownWorks=works.filter(r=>String(r[2])===account.writerId).map(r=>({
+    submissionId:String(r[0]),taskId:String(r[1]),submittedAt:r[4] instanceof Date?r[4].toISOString():String(r[4]||''),
+    note:String(r[5]||''),fileName:String(r[6]||''),fileUrl:String(r[7]||''),status:String(r[8]||'Submitted'),feedback:String(r[9]||'')
+  })).reverse();
+  const latest={};ownWorks.forEach(w=>{if(!latest[w.taskId])latest[w.taskId]=w;});
+  const ownTasks=tasks.filter(r=>String(r[1])===account.writerId).map(r=>({
+    taskId:String(r[0]),title:String(r[3]||''),instructions:String(r[4]||''),
+    dueDate:r[5] instanceof Date?Utilities.formatDate(r[5],Session.getScriptTimeZone(),'yyyy-MM-dd'):String(r[5]||''),
+    status:latest[String(r[0])]?latest[String(r[0])].status:String(r[6]||'Assigned'),
+    feedback:latest[String(r[0])]?latest[String(r[0])].feedback:'',
+    latestSubmission:latest[String(r[0])]||null
+  })).reverse();
+  return {writer:{writerId:account.writerId,name:account.name,email:account.email},tasks:ownTasks,submissions:ownWorks};
+}
+function adminCreateWriterTask(token,email,title,instructions,dueDate) {
+  requireAdmin_(token);
+  const address=String(email||'').trim().toLowerCase();
+  const taskTitle=clean(title,120),brief=clean(instructions,4000),due=String(dueDate||'').trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(address)) throw new Error('Choose a valid writer login email.');
+  if(!taskTitle) throw new Error('Enter a task title.');
+  if(!brief) throw new Error('Add the task instructions.');
+  if(due&&!/^\d{4}-\d{2}-\d{2}$/.test(due)) throw new Error('Choose a valid due date.');
+  const accounts=getWriterAccountsSheet_(),rows=accounts.getDataRange().getDisplayValues();
+  const writer=rows.slice(1).find(r=>String(r[3]||'').toLowerCase()===address&&String(r[7]).toUpperCase()==='TRUE');
+  if(!writer) throw new Error('No active writer account was found for that email.');
+  const id='TSK-'+Utilities.getUuid().replace(/-/g,'').slice(0,10).toUpperCase();
+  getWriterTasksSheet_().appendRow([id,String(writer[9]),address,taskTitle,brief,due,'Assigned',new Date()]);
+  return {ok:true,taskId:id};
+}
+function writerSubmitWork(token,taskId,note,file) {
+  const account=writerSessionAccount_(token),id=String(taskId||'').trim();
+  const taskSheet=getWriterTasksSheet_(),taskRows=taskSheet.getDataRange().getDisplayValues();
+  const index=taskRows.findIndex((r,i)=>i>0&&String(r[0])===id&&String(r[1])===account.writerId);
+  if(index<1) throw new Error('That assignment was not found in your workspace.');
+  if(!file||!file.data) throw new Error('Attach your completed work before submitting.');
+  const name=safeFileName_(clean(file.name,100)||'writer-work',100);
+  const ext=name.includes('.')?name.split('.').pop().toLowerCase():'';
+  const allowed=['pdf','doc','docx','png','jpg','jpeg','ppt','pptx'];
+  if(!allowed.includes(ext)) throw new Error('Upload a PDF, DOC, DOCX, PNG, JPG, JPEG, PPT or PPTX file.');
+  const encoded=String(file.data||'');
+  if(!encoded||encoded.length>Math.ceil(MAX_FILE_BYTES*4/3)+8) throw new Error('The file must be 10 MB or smaller.');
+  let bytes;try{bytes=Utilities.base64Decode(encoded);}catch(err){throw new Error('The uploaded file is invalid.');}
+  if(!bytes.length||bytes.length>MAX_FILE_BYTES||!validFileSignature_(bytes,ext)) throw new Error('The file content does not match its file type, or it exceeds 10 MB.');
+  const mime={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',ppt:'application/vnd.ms-powerpoint',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation'};
+  const root=getOrCreateFolder('Scribhana Writer Work');lockDownFolder_(root);
+  const folder=getOrCreateChildFolder(root,account.writerId);lockDownFolder_(folder);
+  const saved=folder.createFile(Utilities.newBlob(bytes,mime[ext],name));lockDownFile_(saved);
+  const submissionId='WRS-'+Utilities.getUuid().replace(/-/g,'').slice(0,10).toUpperCase();
+  getWriterWorkSheet_().appendRow([submissionId,id,account.writerId,account.email,new Date(),sheetSafe_(clean(note,1500)),name,saved.getUrl(),'Submitted','']);
+  taskSheet.getRange(index+1,7).setValue('Submitted');
+  return {ok:true,submissionId:submissionId};
+}
+function adminListWriterWorkSubmissions(token) {
+  requireAdmin_(token);
+  const sheet=getWriterWorkSheet_();
+  if(sheet.getLastRow()<2) return [];
+  return sheet.getRange(2,1,sheet.getLastRow()-1,10).getValues().map(r=>({
+    submissionId:String(r[0]),taskId:String(r[1]),writerId:String(r[2]),email:String(r[3]),
+    submittedAt:r[4] instanceof Date?r[4].toISOString():String(r[4]||''),note:String(r[5]||''),
+    fileName:String(r[6]||''),fileUrl:String(r[7]||''),status:String(r[8]||'Submitted'),feedback:String(r[9]||'')
+  })).reverse();
+}
+function adminSetWriterWorkFeedback(token,submissionId,feedback) {
+  requireAdmin_(token);
+  const sheet=getWriterWorkSheet_(),rows=sheet.getDataRange().getDisplayValues(),id=String(submissionId||'');
+  const index=rows.findIndex((r,i)=>i>0&&String(r[0])===id);
+  if(index<1) throw new Error('Writer submission not found.');
+  sheet.getRange(index+1,9,1,2).setValues([['Reviewed',sheetSafe_(clean(feedback,2000))]]);
+  const taskId=String(rows[index][1]||''),tasks=getWriterTasksSheet_(),taskRows=tasks.getDataRange().getDisplayValues();
+  const taskIndex=taskRows.findIndex((r,i)=>i>0&&String(r[0])===taskId);
+  if(taskIndex>0) tasks.getRange(taskIndex+1,7).setValue('Reviewed');
+  return {ok:true};
+}
