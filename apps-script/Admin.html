@@ -381,6 +381,7 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
         if(r.accountCreated){
           accountBox.append(textNode('strong','Writer account created'));
           accountBox.append(textNode('p','Login username: '+r.accountEmail));
+          const portalLink=textNode('a','Open writer sign-in page');portalLink.href='https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=writer';portalLink.target='_blank';portalLink.rel='noopener';accountBox.append(portalLink);
         }else{
           accountBox.append(textNode('strong','Create writer account'));
           accountBox.append(textNode('p','Set a separate login email and initial password. This does not change the application contact details.'));
@@ -397,6 +398,10 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
               email.disabled=true;pass.disabled=true;create.remove();
               accountBox.querySelector('strong').textContent='Writer account created';
               accountBox.insertBefore(textNode('p','Login username: '+result.email),status);
+              const portalLink=textNode('a','Open writer sign-in page');portalLink.href='https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=writer';portalLink.target='_blank';portalLink.rel='noopener';accountBox.insertBefore(portalLink,status);
+              const copy=textNode('button','Copy credentials');copy.type='button';copy.style.marginTop='8px';
+              copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(email.value+'\\n'+pass.value);status.textContent='Credentials copied. Share them with the writer through a secure channel.';}catch(error){status.textContent='Clipboard access was blocked. Copy the username and initial password manually.';}});
+              accountBox.insertBefore(copy,status);
             }catch(err){status.textContent=err.message||String(err);create.disabled=false;}
           });
           accountBox.append(email,pass,create,status);
