@@ -105,6 +105,24 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
         <div><a class="nav-button" href="https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=pyq-admin" target="_blank" rel="noopener">PYQ Manager</a> <a class="nav-button" href="https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=resources-admin" target="_blank" rel="noopener">Resource Manager</a> <button id="refresh" type="button">Refresh</button> <button id="logout" type="button">Log out</button></div>
       </div>
       <section class="panel" style="margin:18px 0">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <div><h2 style="font:24px Georgia,serif;margin:0 0 5px">Writer Applications</h2><p class="muted" style="margin:0">Review writer and tutor applications and record decisions.</p></div>
+          <button id="openWriterReviews" type="button" aria-expanded="false">Open applications</button>
+        </div>
+        <div id="writerReviewPanel" class="hidden" style="margin-top:16px">
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <input id="writerReviewSearch" class="field" style="flex:1;min-width:180px;margin:0" placeholder="Search name or contact" aria-label="Search writer applications">
+            <select id="writerReviewFilter" class="status" aria-label="Filter writer applications">
+              <option value="All">All decisions</option><option>Pending</option><option>Under Review</option><option>Approved</option><option>Denied</option>
+            </select>
+            <button id="refreshWriterReviews" type="button">Refresh</button>
+          </div>
+          <p id="writerReviewMessage" class="muted" role="status" aria-live="polite"></p>
+          <div id="writerReviewList"></div>
+        </div>
+      </section>
+
+      <section class="panel" style="margin:18px 0">
         <h2 style="font:24px Georgia,serif;margin:0 0 8px">Student directory</h2>
         <p class="muted" style="margin:0 0 12px">Search by Scribhana Student ID, student name or contact details to see their complete submission history.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="studentSearch" class="field" style="flex:1;min-width:220px;margin:0" placeholder="e.g. SCR-12AB34CD, name or phone/email"><button id="searchStudents" type="button">Search</button></div>
@@ -329,6 +347,55 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
     search: (query, offset, kind, sort) => call('adminSearchStudents',token,query,offset,kind,sort),
     profile: id => call('adminGetStudentProfile',token,id)
   };
+  let writerReviews=[];
+  function renderWriterReviews(){
+    const host=byId('writerReviewList'),query=byId('writerReviewSearch').value.trim().toLowerCase(),filter=byId('writerReviewFilter').value;
+    const shown=writerReviews.filter(r=>(filter==='All'||r.decision===filter)&&[r.name,r.contact,r.college,r.id].some(v=>String(v||'').toLowerCase().includes(query)));
+    host.replaceChildren();
+    if(!shown.length){host.append(textNode('p','No matching writer applications.'));return;}
+    shown.forEach(r=>{
+      const card=document.createElement('article');card.style.cssText='border-top:1px solid var(--line);padding:16px 0';
+      card.append(textNode('h3',r.name||'Unnamed applicant'));
+      card.append(textNode('p',[r.workType||'Writer',r.college,r.contact].filter(Boolean).join(' · ')));
+      card.append(textNode('p','Application: '+r.id+' · '+(r.submittedAt?new Date(r.submittedAt).toLocaleString():'') ));
+      if(r.details)card.append(textNode('p',r.details));
+      if(r.fileUrl){const link=textNode('a',r.fileName||'View attachment');link.href=r.fileUrl;link.target='_blank';link.rel='noopener';card.append(link);}
+      card.append(textNode('p','Decision: '+r.decision));
+      if(r.reviewedAt)card.append(textNode('small','Reviewed: '+new Date(r.reviewedAt).toLocaleString()));
+      const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';
+      ['Under Review','Approved','Denied'].forEach(decision=>{
+        const button=textNode('button',decision==='Approved'?'Approve':decision==='Denied'?'Deny':'Mark under review');
+        button.type='button';button.disabled=r.decision===decision;
+        button.addEventListener('click',async()=>{
+          Array.from(actions.children).forEach(b=>b.disabled=true);
+          byId('writerReviewMessage').textContent='Saving decision…';
+          try{
+            await call('adminSetWriterReview',token,r.id,decision);
+            r.decision=decision;r.reviewedAt=new Date().toISOString();
+            renderWriterReviews();byId('writerReviewMessage').textContent='Decision saved.';
+          }catch(err){byId('writerReviewMessage').textContent=err.message||String(err);renderWriterReviews();}
+        });actions.append(button);
+      });
+      card.append(actions);host.append(card);
+    });
+  }
+  async function loadWriterReviews(){
+    byId('writerReviewMessage').textContent='Loading writer applications…';
+    try{
+      writerReviews=await call('adminListWriterReviews',token);
+      renderWriterReviews();byId('writerReviewMessage').textContent=writerReviews.length+' writer applications';
+    }catch(err){byId('writerReviewMessage').textContent=err.message||String(err);}
+  }
+  byId('openWriterReviews').addEventListener('click',()=>{
+    const panel=byId('writerReviewPanel'),open=panel.classList.contains('hidden');
+    panel.classList.toggle('hidden',!open);byId('openWriterReviews').setAttribute('aria-expanded',String(open));
+    byId('openWriterReviews').textContent=open?'Close applications':'Open applications';
+    if(open)loadWriterReviews();
+  });
+  byId('refreshWriterReviews').addEventListener('click',loadWriterReviews);
+  byId('writerReviewSearch').addEventListener('input',renderWriterReviews);
+  byId('writerReviewFilter').addEventListener('change',renderWriterReviews);
+
 })();
 </script>
 </body>
