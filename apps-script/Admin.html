@@ -376,6 +376,33 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
           }catch(err){byId('writerReviewMessage').textContent=err.message||String(err);renderWriterReviews();}
         });actions.append(button);
       });
+      if(r.decision==='Approved'){
+        const accountBox=document.createElement('div');accountBox.style.cssText='margin-top:14px;padding:14px;background:#f7f2ed;border:1px solid var(--line);border-radius:8px';
+        if(r.accountCreated){
+          accountBox.append(textNode('strong','Writer account created'));
+          accountBox.append(textNode('p','Login username: '+r.accountEmail));
+        }else{
+          accountBox.append(textNode('strong','Create writer account'));
+          accountBox.append(textNode('p','Set a separate login email and initial password. This does not change the application contact details.'));
+          const email=document.createElement('input');email.type='email';email.autocomplete='off';email.placeholder='Writer login email (username)';email.setAttribute('aria-label','Writer login email');email.className='field';email.style.margin='8px 0';
+          const pass=document.createElement('input');pass.type='password';pass.autocomplete='new-password';pass.placeholder='Initial password (10+ characters)';pass.setAttribute('aria-label','Initial writer password');pass.className='field';pass.style.margin='8px 0';
+          const create=document.createElement('button');create.type='button';create.textContent='Create account';
+          const status=textNode('p','');status.className='muted';status.setAttribute('role','status');
+          create.addEventListener('click',async()=>{
+            create.disabled=true;status.textContent='Creating account…';
+            try{
+              const result=await call('adminCreateWriterAccount',token,r.id,email.value,pass.value);
+              r.accountCreated=true;r.accountEmail=result.email;
+              status.textContent='Account created. Share the initial password you entered with the writer through a secure channel.';
+              email.disabled=true;pass.disabled=true;create.remove();
+              accountBox.querySelector('strong').textContent='Writer account created';
+              accountBox.insertBefore(textNode('p','Login username: '+result.email),status);
+            }catch(err){status.textContent=err.message||String(err);create.disabled=false;}
+          });
+          accountBox.append(email,pass,create,status);
+        }
+        card.append(accountBox);
+      }
       card.append(actions);host.append(card);
     });
   }
