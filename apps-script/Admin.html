@@ -102,7 +102,7 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
           <div class="stat"><strong id="pending">0</strong><span class="muted">Pending</span></div>
           <div class="stat"><strong id="completed">0</strong><span class="muted">Completed</span></div>
         </div>
-        <div><a class="nav-button" href="https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=pyq-admin" target="_blank" rel="noopener">PYQ Manager</a> <a class="nav-button" href="https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=resources-admin" target="_blank" rel="noopener">Resource Manager</a> <button id="refresh" type="button">Refresh</button> <button id="logout" type="button">Log out</button></div>
+        <div><a class="nav-button" href="https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=pyq-admin" target="_blank" rel="noopener">PYQ Manager</a> <a class="nav-button" href="https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=resources-admin" target="_blank" rel="noopener">Resource Manager</a> <button id="refresh" type="button">Refresh</button> <button id="changeAdminPassword" type="button">Change password</button> <button id="logout" type="button">Log out</button></div>
       </div>
       <section class="panel" style="margin:18px 0">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
@@ -183,6 +183,15 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
       runner[name](...args);
     });
   }
+  byId('changeAdminPassword').addEventListener('click',async()=>{
+    const current=prompt('Enter your current admin password:');if(current===null)return;
+    const next=prompt('Enter a new admin password (at least 14 characters):');if(next===null)return;
+    const confirmNext=prompt('Confirm your new admin password:');if(confirmNext===null)return;
+    if(next!==confirmNext){alert('The new passwords do not match.');return;}
+    if(next.length<14){alert('Use at least 14 characters. A long passphrase is recommended.');return;}
+    try{const result=await call('adminChangePassword',token,current,next);token=result.token;alert('Admin password changed. Other active admin sessions have been revoked.');}
+    catch(err){showError('loginError',err);alert(err.message||String(err));}
+  });
   byId('loginForm').addEventListener('submit', async e=>{
     e.preventDefault(); byId('loginButton').disabled=true; byId('loginError').textContent='';
     try{
