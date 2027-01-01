@@ -178,6 +178,8 @@ function writerChangePassword(token,newPassword){
   if(password.length<12||password.length>128)throw new Error('Your new password must be between 12 and 128 characters.');
   const sheet=getWriterAccountsSheet_(),row=sheet.getRange(account.row,1,1,11).getValues()[0];
   if(String(row[6]).toUpperCase()!=='TRUE')throw new Error('Your password has already been changed.');
+  const sameAsInitial=String(row[5]).indexOf('pbkdf2-sha256$')===0?securityVerifyPassword_(password,String(row[4]),String(row[5])):writerLegacyPasswordHash_(password,String(row[4]))===String(row[5]);
+  if(sameAsInitial)throw new Error('Choose a password different from your initial password.');
   const salt=Utilities.getUuid()+Utilities.getUuid(),hash=writerPasswordHash_(password,salt),nextVersion=Number(row[10]||1)+1;
   sheet.getRange(account.row,5,1,3).setValues([[salt,hash,false]]);
   sheet.getRange(account.row,11).setValue(nextVersion);
