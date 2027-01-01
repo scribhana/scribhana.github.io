@@ -400,7 +400,7 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
               accountBox.insertBefore(textNode('p','Login username: '+result.email),status);
               const portalLink=textNode('a','Open writer sign-in page');portalLink.href='https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=writer';portalLink.target='_blank';portalLink.rel='noopener';accountBox.insertBefore(portalLink,status);
               const copy=textNode('button','Copy credentials');copy.type='button';copy.style.marginTop='8px';
-              copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(email.value+'\\n'+pass.value);status.textContent='Credentials copied. Share them with the writer through a secure channel.';}catch(error){status.textContent='Clipboard access was blocked. Copy the username and initial password manually.';}});
+              copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(email.value+'\n'+pass.value);status.textContent='Credentials copied. Share them with the writer through a secure channel.';}catch(error){status.textContent='Clipboard access was blocked. Copy the username and initial password manually.';}});
               accountBox.insertBefore(copy,status);
             }catch(err){status.textContent=err.message||String(err);create.disabled=false;}
           });
