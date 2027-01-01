@@ -197,7 +197,7 @@ body{background:var(--hs-paper)!important}
   <main class="wrap">
     <h1 class="brand">Scribhana · Workspace</h1>
     <p class="sub">Admin dashboard <span aria-hidden="true">/</span> Manage orders, writers and reports</p>
-    <section id="login" class="panel login">
+    <section id="login" class="panel login hidden">
       <h2 style="font:24px Georgia,serif;margin:0 0 8px">Admin sign in</h2>
       <p class="muted">Enter your private dashboard password.</p>
       <form id="loginForm">
@@ -446,7 +446,7 @@ body{background:var(--hs-paper)!important}
   byId('searchOrders').addEventListener('click',searchOrders);
   byId('orderSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchOrders();}});
   byId('refresh').addEventListener('click',load);byId('refreshPdfReports').addEventListener('click',loadPdfReports);byId('refreshResourceReports').addEventListener('click',loadResourceReports);byId('logout').addEventListener('click',logout);
-  (async()=>{const saved=localStorage.getItem('scribhana_admin_session_v1');if(!saved)return;token=saved;try{await call('adminListSubmissions',token);byId('login').classList.add('hidden');byId('dashboard').classList.remove('hidden');await load();}catch(err){localStorage.removeItem('scribhana_admin_session_v1');token='';}})();
+  (async()=>{const saved=localStorage.getItem('scribhana_admin_session_v1');if(!saved){byId('login').classList.remove('hidden');return;}token=saved;try{await call('adminListSubmissions',token);byId('login').classList.add('hidden');byId('dashboard').classList.remove('hidden');await load();}catch(err){localStorage.removeItem('scribhana_admin_session_v1');token='';byId('login').classList.remove('hidden');}})();
 })();
 </script>
 
