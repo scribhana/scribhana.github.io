@@ -119,6 +119,7 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
           </div>
           <p id="writerReviewMessage" class="muted" role="status" aria-live="polite"></p>
           <div id="writerReviewList"></div>
+          <div id="writerTaskFeedback" style="margin-top:22px;padding-top:16px;border-top:1px solid var(--line)"><h3>Writer work submissions</h3><p class="muted">Review completed work and leave feedback for writers.</p><div id="writerWorkList"></div></div>
         </div>
       </section>
 
@@ -348,6 +349,34 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
     profile: id => call('adminGetStudentProfile',token,id)
   };
   let writerReviews=[];
+  async function loadWriterWork(){
+    const host=byId('writerWorkList');host.replaceChildren();
+    try{
+      const items=await call('adminListWriterWorkSubmissions',token);
+      if(!items.length){host.append(textNode('p','No work has been submitted yet.'));return;}
+      items.forEach(item=>{
+        const card=document.createElement('article');card.style.cssText='border-top:1px solid var(--line);padding:14px 0';
+        card.append(textNode('strong',item.email+' · '+item.writerId));
+        card.append(textNode('p','Task '+item.taskId+' · '+item.status+' · '+new Date(item.submittedAt).toLocaleString()));
+        if(item.note)card.append(textNode('p',item.note));
+        const link=textNode('a',item.fileName||'Open submitted file');link.href=item.fileUrl;link.target='_blank';link.rel='noopener';card.append(link);
+        const feedback=document.createElement('textarea');feedback.className='field';feedback.rows=3;feedback.style.cssText='display:block;width:100%;margin:10px 0';feedback.placeholder='Feedback for the writer';feedback.value=item.feedback||'';
+        const save=textNode('button','Save feedback');save.type='button';save.addEventListener('click',async()=>{save.disabled=true;try{await call('adminSetWriterWorkFeedback',token,item.submissionId,feedback.value);save.textContent='Feedback saved';}catch(err){save.disabled=false;alert(err.message||String(err));}});
+        card.append(feedback,save);host.append(card);
+      });
+    }catch(err){host.append(textNode('p',err.message||String(err)));}
+  }
+  function addWriterTaskComposer(host,email){
+    const box=document.createElement('div');box.style.cssText='margin-top:14px;padding:14px;background:#f7f2ed;border:1px solid var(--line);border-radius:8px';
+    box.append(textNode('strong','Assign work'));
+    const title=document.createElement('input');title.className='field';title.placeholder='Task title';title.style.margin='8px 0';
+    const brief=document.createElement('textarea');brief.className='field';brief.rows=3;brief.placeholder='Instructions and expected deliverables';brief.style.cssText='display:block;width:100%;margin:8px 0';
+    const due=document.createElement('input');due.type='date';due.className='field';due.style.margin='8px 0';
+    const button=textNode('button','Assign task');button.type='button';
+    const status=textNode('p','');status.className='muted';
+    button.addEventListener('click',async()=>{button.disabled=true;status.textContent='Creating assignment…';try{const result=await call('adminCreateWriterTask',token,email,title.value,brief.value,due.value);status.textContent='Assignment created: '+result.taskId;title.value='';brief.value='';due.value='';}catch(err){status.textContent=err.message||String(err);}finally{button.disabled=false;}});
+    box.append(title,brief,due,button,status);host.append(box);
+  }
   function renderWriterReviews(){
     const host=byId('writerReviewList'),query=byId('writerReviewSearch').value.trim().toLowerCase(),filter=byId('writerReviewFilter').value;
     const shown=writerReviews.filter(r=>(filter==='All'||r.decision===filter)&&[r.name,r.contact,r.college,r.id].some(v=>String(v||'').toLowerCase().includes(query)));
@@ -380,6 +409,7 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
         const accountBox=document.createElement('div');accountBox.style.cssText='margin-top:14px;padding:14px;background:#f7f2ed;border:1px solid var(--line);border-radius:8px';
         if(r.accountCreated){
           accountBox.append(textNode('strong','Writer account created'));
+          addWriterTaskComposer(accountBox,r.accountEmail);
           accountBox.append(textNode('p','Writer ID: '+(r.writerId||'Not assigned')));
           accountBox.append(textNode('p','Login username: '+r.accountEmail));
           const portalLink=textNode('a','Open writer sign-in page');portalLink.href='https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=writer';portalLink.target='_blank';portalLink.rel='noopener';accountBox.append(portalLink);
@@ -404,6 +434,7 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
               const copy=textNode('button','Copy credentials');copy.type='button';copy.style.marginTop='8px';
               copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText('Writer ID: '+result.writerId+'\nLogin email: '+email.value+'\nInitial password: '+pass.value);status.textContent='Credentials copied. Share them with the writer through a secure channel.';}catch(error){status.textContent='Clipboard access was blocked. Copy the username and initial password manually.';}});
               accountBox.insertBefore(copy,status);
+              addWriterTaskComposer(accountBox,result.email);
             }catch(err){status.textContent=err.message||String(err);create.disabled=false;}
           });
           accountBox.append(email,pass,create,status);
@@ -417,7 +448,7 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
     byId('writerReviewMessage').textContent='Loading writer applications…';
     try{
       writerReviews=await call('adminListWriterReviews',token);
-      renderWriterReviews();byId('writerReviewMessage').textContent=writerReviews.length+' writer applications';
+      renderWriterReviews();byId('writerReviewMessage').textContent=writerReviews.length+' writer applications';await loadWriterWork();
     }catch(err){byId('writerReviewMessage').textContent=err.message||String(err);}
   }
   byId('openWriterReviews').addEventListener('click',()=>{
