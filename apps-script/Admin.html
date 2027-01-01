@@ -150,6 +150,10 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
  const side=document.createElement('aside');side.className='hs-sidebar';
  side.innerHTML='<a class="hs-brand" href="https://scribhana.github.io/" target="_top"><img src="https://scribhana.github.io/logo.png" alt="Scribhana"><span><b>Scribhana</b><small>WORDS INTO WORK.</small></span></a><div class="hs-nav-label">WORKSPACE</div><nav class="hs-nav">'+links.map(([id,label,url])=>'<a '+(id===active?'class="active"':'')+' href="'+url+'" target="_top"><i>'+({admin:'⌂',pyq:'▤',resources:'▣'}[id])+'</i>'+label+'</a>').join('')+'</nav><div class="hs-side-foot"><span class="hs-dot"></span> Private workspace<small>Admin access only</small></div>';
  document.body.insertBefore(side,shell);
+  window.scribhanaDirectoryData = {
+    search: (query, offset, kind, sort) => call('adminSearchStudents',token,query,offset,kind,sort),
+    profile: id => call('adminGetStudentProfile',token,id)
+  };
 })();
 </script>
 <script>
