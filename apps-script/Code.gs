@@ -263,7 +263,8 @@ function saveSubmission(data) {
     fileUrl = file.getUrl();
   }
 
-  const studentId = getOrCreateStudent_(name, contact);
+  // Writer applicants receive a separate Writer ID when an account is created.
+  const studentId = kind === 'writer' ? '' : getOrCreateStudent_(name, contact);
   const record = {
     studentId: studentId,
     id: Utilities.getUuid(),
@@ -318,7 +319,7 @@ function saveSubmission(data) {
   } catch (err) {
     emailSent = false;
   }
-  if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact)) {
+  if (kind !== 'writer' && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact)) {
     try {
       MailApp.sendEmail({to: contact, subject: 'Your Scribhana Student ID', body: 'Hello ' + name + ',\n\nYour Scribhana Student ID is: ' + studentId + '\n\nKeep this ID safe. Mention it when you contact us about your requests.\n\n— Scribhana'});
     } catch (err) {}
@@ -454,7 +455,7 @@ function adminListSubmissions(token) {
   const sheet = getSubmissionsSheet_();
   const existing = sheet.getDataRange().getValues();
   for (let i=1;i<existing.length;i++) {
-    if (!String(existing[i][13] || '').trim() && String(existing[i][3] || '').trim() && String(existing[i][4] || '').trim()) {
+    if (String(existing[i][2] || '') !== 'writer' && !String(existing[i][13] || '').trim() && String(existing[i][3] || '').trim() && String(existing[i][4] || '').trim()) {
       const sid = getOrCreateStudent_(String(existing[i][3]),String(existing[i][4]));
       sheet.getRange(i+1,14).setValue(sid);
     }
