@@ -105,6 +105,12 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
         <div><a class="nav-button" href="https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=pyq-admin" target="_blank" rel="noopener">PYQ Manager</a> <a class="nav-button" href="https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=resources-admin" target="_blank" rel="noopener">Resource Manager</a> <button id="refresh" type="button">Refresh</button> <button id="logout" type="button">Log out</button></div>
       </div>
       <section class="panel" style="margin:18px 0">
+        <h2 style="font:24px Georgia,serif;margin:0 0 8px">Writer accounts</h2>
+        <p class="muted">Manage active accounts and writer availability. Deactivated accounts cannot sign in or accept orders.</p>
+        <div id="writerAccountMessage" class="muted" aria-live="polite"></div>
+        <div class="table-wrap"><table><thead><tr><th>Writer</th><th>Email</th><th>Role</th><th>Availability</th><th>Account</th><th>Action</th></tr></thead><tbody id="writerRows"></tbody></table></div>
+      </section>
+      <section class="panel" style="margin:18px 0">
         <h2 style="font:24px Georgia,serif;margin:0 0 8px">Student directory</h2>
         <p class="muted" style="margin:0 0 12px">Search by Scribhana Student ID, student name or contact details to see their complete submission history.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="studentSearch" class="field" style="flex:1;min-width:220px;margin:0" placeholder="e.g. SCR-12AB34CD, name or phone/email"><button id="searchStudents" type="button">Search</button></div>
@@ -179,6 +185,7 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
     byId('message').textContent='Loading submissions…';
     try{
       const items=await call('adminListSubmissions',token);
+      const assignmentRows=await call('adminGetWriterAssignments',token);const assignmentMap=new Map(assignmentRows.map(x=>[x.orderId,x]));
       byId('rows').replaceChildren();
       let pending=0,completed=0;
       items.forEach(item=>{
@@ -198,6 +205,7 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
         if(item.subject)detail.appendChild(textNode('strong',item.subject));
         if(item.deadline)detail.appendChild(textNode('small','Deadline: '+item.deadline));
         if(item.details)detail.appendChild(textNode('small',item.details));
+        if(item.type==='order'){const assignment=assignmentMap.get(item.id);if(assignment&&assignment.writerId)detail.appendChild(textNode('small','Assigned to: '+assignment.writerId+(assignment.submittedAt?' · Work submitted':' · Awaiting work')));else if(assignment&&assignment.notifiedAt)detail.appendChild(textNode('small','Sent to available writers'));}
         addCell(tr,detail);
         const fileCell=document.createElement('div');
         if(item.fileUrl){const a=textNode('a',item.fileName||'Open uploaded file');a.href=item.fileUrl;a.target='_blank';a.rel='noopener';fileCell.appendChild(a);}
@@ -227,9 +235,24 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
       byId('total').textContent=items.length;byId('pending').textContent=pending;byId('completed').textContent=completed;
       byId('empty').classList.toggle('hidden',items.length!==0);
       byId('message').textContent=items.length?'Showing latest submissions first.':'';
+      await loadWriters();
       await loadPdfReports();
       await loadResourceReports();
     }catch(err){showError('message',err);if((err.message||'').includes('session'))logout();}
+  }
+
+
+  async function loadWriters(){
+    try{
+      const writers=await call('adminListWriters',token),host=byId('writerRows');host.replaceChildren();
+      writers.forEach(w=>{
+        const tr=document.createElement('tr');addCell(tr,textNode('strong',w.writerId+' · '+w.name));addCell(tr,textNode('span',w.email));addCell(tr,textNode('span',w.role));
+        addCell(tr,textNode('span',w.available?'Available':'Unavailable'));addCell(tr,textNode('span',w.active?'Active':'Deactivated'));
+        const actions=document.createElement('div');const toggle=document.createElement('button');toggle.type='button';toggle.textContent=w.active?'Deactivate':'Activate';toggle.addEventListener('click',async()=>{toggle.disabled=true;try{await call('adminSetWriterState',token,w.writerId,!w.active,w.available);await loadWriters();}catch(e){byId('writerAccountMessage').textContent=e.message;toggle.disabled=false;}});actions.appendChild(toggle);
+        const avail=document.createElement('button');avail.type='button';avail.className='secondary';avail.textContent=w.available?'Set unavailable':'Set available';avail.disabled=!w.active;avail.addEventListener('click',async()=>{avail.disabled=true;try{await call('adminSetWriterState',token,w.writerId,w.active,!w.available);await loadWriters();}catch(e){byId('writerAccountMessage').textContent=e.message;avail.disabled=false;}});actions.appendChild(avail);addCell(tr,actions);host.appendChild(tr);
+      });
+      byId('writerAccountMessage').textContent=writers.length?writers.length+' writer account(s).':'No writer accounts created yet.';
+    }catch(e){byId('writerAccountMessage').textContent=e.message||String(e);}
   }
 
   async function loadPdfReports(){
