@@ -18,9 +18,7 @@ function doGet(e) {
     page.tab = tabs[params.view];
     return page.evaluate().setTitle('Scribhana Admin Workspace');
   }
-  return HtmlService.createHtmlOutputFromFile('Index')
-    .setTitle('Scribhana secure submission bridge')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  return ContentService.createTextOutput('Scribhana').setMimeType(ContentService.MimeType.TEXT);
 }
 
 function doPost(e) {
@@ -33,7 +31,6 @@ function doPost(e) {
     const data = JSON.parse(raw);
     if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid submission payload.');
     requestId = String(data.requestId || '').trim();
-    enforceGlobalPublicRateLimit_();
     const result = data.action === 'reportPyq' ? savePyqReport_(data) : data.action === 'reportResource' ? saveResourceReport_(data) : saveSubmission(data);
     if (/^[A-Za-z0-9_-]{12,100}$/.test(requestId)) {
       CacheService.getScriptCache().put('scribhana_submission_status_' + requestId, JSON.stringify({
@@ -96,6 +93,7 @@ function enforceGlobalPublicRateLimit_() {
 
 
 function savePyqReport_(data) {
+  enforceGlobalPublicRateLimit_();
   if (!data || typeof data !== 'object') throw new Error('Invalid report.');
   const requestId = String(data.requestId || '').trim();
   if (!/^[A-Za-z0-9_-]{12,100}$/.test(requestId)) throw new Error('Invalid report request. Please refresh and try again.');
@@ -150,7 +148,7 @@ function savePyqReport_(data) {
   try {
     MailApp.sendEmail({to:NOTIFY_EMAIL,subject:'Scribhana PDF report · '+reportId,body:lines.join('\n')});
   } catch (err) {}
-  const response = {ok:true,reportId:reportId,studentId:studentId};
+  const response = {ok:true,reportId:reportId};
   rememberSubmissionRequest_(requestId,response);
   return response;
 }
@@ -205,6 +203,7 @@ function adminUpdatePdfReportStatus(token, reportId, status) {
 }
 
 function saveSubmission(data) {
+  enforceGlobalPublicRateLimit_();
   if (!data || typeof data !== 'object') throw new Error('Invalid submission.');
   if (String(data.website || '').trim()) throw new Error('Submission rejected.');
   const kind = data.kind === 'writer' ? 'writer' : data.kind === 'order' ? 'order' : '';
@@ -320,10 +319,10 @@ function saveSubmission(data) {
   }
   if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact)) {
     try {
-      MailApp.sendEmail({to: contact, subject: 'Your Scribhana Student ID', body: 'Hello ' + name + ',\n\nYour Scribhana Student ID is: ' + studentId + '\n\nKeep this ID safe. You can use it to look up your Scribhana requests and orders.\n\n— Scribhana'});
+      MailApp.sendEmail({to: contact, subject: 'Your Scribhana Student ID', body: 'Hello ' + name + ',\n\nYour Scribhana Student ID is: ' + studentId + '\n\nKeep this ID safe. Mention it when you contact us about your requests.\n\n— Scribhana'});
     } catch (err) {}
   }
-  const response = {ok: true, studentId: studentId, fileUrl: fileUrl, emailSent: emailSent};
+  const response = {ok: true, emailSent: emailSent};
   rememberSubmissionRequest_(requestId, response);
   return response;
 }
@@ -343,9 +342,9 @@ function claimSubmissionRequest_(requestId) {
     if (existing) {
       try {
         const parsed = JSON.parse(existing);
-        return {ok:true, duplicate:true, studentId:parsed.studentId || '', fileUrl:'', emailSent:false};
+        return {ok:true, duplicate:true, fileUrl:'', emailSent:false};
       } catch (err) {
-        return {ok:true, duplicate:true, processing:true, studentId:'', fileUrl:'', emailSent:false};
+        return {ok:true, duplicate:true, processing:true, fileUrl:'', emailSent:false};
       }
     }
     cache.put(key, 'PROCESSING', 21600);
@@ -507,8 +506,7 @@ function getOrCreateStudent_(name, contact) {
     const rows = sheet.getDataRange().getDisplayValues();
     for (let i=1;i<rows.length;i++) {
       if (rows[i][4] === key) {
-        if (rows[i][2] !== name) sheet.getRange(i+1,3).setValue(sheetSafe_(name));
-        return rows[i][0];
+          return rows[i][0];
       }
     }
     const id = 'SCR-' + Utilities.getUuid().replace(/-/g,'').slice(0,8).toUpperCase();
@@ -683,8 +681,8 @@ function lockDownFile_(file) {
   file.getViewers().forEach(user => file.removeViewer(user));
 }
 
-// Run this once from the Apps Script editor to secure files already submitted.
-function secureExistingSubmissionFiles() {
+// Private maintenance helper: the trailing underscore stops web visitors calling it.
+function secureExistingSubmissionFiles_() {
   const sheet = getSubmissionsSheet_();
   const values = sheet.getDataRange().getValues();
   let secured = 0;
@@ -948,6 +946,7 @@ function getResourceLibrary_() {
 
 
 function saveResourceReport_(data) {
+  enforceGlobalPublicRateLimit_();
   if (!data || typeof data !== 'object') throw new Error('Invalid report.');
   const requestId=String(data.requestId||'').trim();
   if(!/^[A-Za-z0-9_-]{12,100}$/.test(requestId))throw new Error('Invalid report request. Please refresh and try again.');
@@ -969,7 +968,7 @@ function saveResourceReport_(data) {
   const reportId='RSR-'+Utilities.getUuid().replace(/-/g,'').slice(0,10).toUpperCase();
   reports.appendRow([reportId,new Date(),resourceId,resource[2],resource[4],resource[5],resource[6],resource[7],resource[8],issue,sheetSafe_(clean(data.details,1200)),sheetSafe_(name),sheetSafe_(contact),studentId,'Received']);
   try{MailApp.sendEmail({to:NOTIFY_EMAIL,subject:'Scribhana resource report · '+reportId,body:['A study resource problem was reported on Scribhana.','','Report ID: '+reportId,'Student ID: '+studentId,'Student: '+name,'Contact: '+contact,'Resource: '+resource[2],'Type: '+resource[4],'Department / Course: '+[resource[5],resource[6]].filter(Boolean).join(' · '),'Semester: '+resource[7],'Subject: '+resource[8],'Issue: '+issue,'Details: '+clean(data.details,1200)].join('\n')});}catch(err){}
-  const response={ok:true,reportId,studentId};rememberSubmissionRequest_(requestId,response);return response;
+  const response={ok:true,reportId};rememberSubmissionRequest_(requestId,response);return response;
 }
 
 function adminListResourceReports(token) {
