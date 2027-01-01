@@ -658,6 +658,72 @@ function enforceSubmissionRateLimit_(contact) {
   }
 }
 
+// Inspect Office Open XML ZIP metadata without decompressing its contents.
+// This avoids ZIP-bomb style expansion during upload validation.
+function safeOfficeZipContains_(bytes, requiredPart) {
+  const b = bytes.map(value => value & 255);
+  const read16 = offset => b[offset] | (b[offset + 1] << 8);
+  const read32 = offset => (b[offset] | (b[offset + 1] << 8) |
+    (b[offset + 2] << 16) | (b[offset + 3] << 24)) >>> 0;
+  const min = Math.max(0, b.length - 65557);
+  let end = -1;
+  for (let i = b.length - 22; i >= min; i--) {
+    if (read32(i) === 0x06054b50) { end = i; break; }
+  }
+  if (end < 0 || end + 22 > b.length) return false;
+
+  // Reject multi-disk and ZIP64 archives; only ordinary ZIP files are accepted.
+  if (read16(end + 4) !== 0 || read16(end + 6) !== 0 ||
+      read16(end + 8) !== read16(end + 10) ||
+      read16(end + 10) === 0 || read16(end + 10) > 500) return false;
+  const commentLength = read16(end + 20);
+  if (end + 22 + commentLength !== b.length) return false;
+
+  const entryCount = read16(end + 10);
+  const directorySize = read32(end + 12);
+  const directoryOffset = read32(end + 16);
+  if (directorySize === 0xffffffff || directoryOffset === 0xffffffff ||
+      directoryOffset + directorySize > end || directorySize > 2 * 1024 * 1024) return false;
+
+  let cursor = directoryOffset;
+  const directoryEnd = directoryOffset + directorySize;
+  let totalExpanded = 0;
+  let foundRequiredPart = false;
+  let foundContentTypes = false;
+
+  for (let i = 0; i < entryCount; i++) {
+    if (cursor + 46 > directoryEnd || read32(cursor) !== 0x02014b50) return false;
+    const flags = read16(cursor + 8);
+    const method = read16(cursor + 10);
+    const compressedSize = read32(cursor + 20);
+    const expandedSize = read32(cursor + 24);
+    const nameLength = read16(cursor + 28);
+    const extraLength = read16(cursor + 30);
+    const entryCommentLength = read16(cursor + 32);
+    const diskStart = read16(cursor + 34);
+    const next = cursor + 46 + nameLength + extraLength + entryCommentLength;
+
+    if (next > directoryEnd || diskStart !== 0 ||
+        (flags & 1) !== 0 || (method !== 0 && method !== 8) ||
+        compressedSize === 0xffffffff || expandedSize === 0xffffffff ||
+        expandedSize > 25 * 1024 * 1024) return false;
+
+    const nameBytes = b.slice(cursor + 46, cursor + 46 + nameLength);
+    const name = Utilities.newBlob(nameBytes).getDataAsString('UTF-8');
+    if (!name || name.charAt(0) === '/' || name.indexOf('\\') >= 0 ||
+        name.split('/').some(part => part === '..')) return false;
+
+    totalExpanded += expandedSize;
+    if (totalExpanded > 50 * 1024 * 1024) return false;
+    if (name === requiredPart) foundRequiredPart = true;
+    if (name === '[Content_Types].xml') foundContentTypes = true;
+    if (/vbaProject\.bin$/i.test(name)) return false;
+    cursor = next;
+  }
+
+  return cursor === directoryEnd && foundRequiredPart && foundContentTypes;
+}
+
 function validFileSignature_(bytes, ext) {
   const b = bytes.map(value => value & 255);
   const starts = values => values.every((value, index) => b[index] === value);
@@ -666,14 +732,8 @@ function validFileSignature_(bytes, ext) {
   if (ext === 'jpg' || ext === 'jpeg') return starts([255,216,255]);
   if (ext === 'webp') return b.length >= 12 && starts([82,73,70,70]) && b.slice(8,12).join(',') === '87,69,66,80';
   if (ext === 'doc') return starts([208,207,17,224,161,177,26,225]);
-  if (ext === 'docx' || ext === 'pptx') {
-    if (!(starts([80,75,3,4]) || starts([80,75,5,6]) || starts([80,75,7,8]))) return false;
-    try {
-      const parts = Utilities.unzip(Utilities.newBlob(bytes));
-      const names = parts.map(part => part.getName());
-      return ext === 'docx' ? names.includes('word/document.xml') : names.includes('ppt/presentation.xml');
-    } catch (err) { return false; }
-  }
+  if (ext === 'docx') return starts([80,75,3,4]) && safeOfficeZipContains_(bytes, 'word/document.xml');
+  if (ext === 'pptx') return starts([80,75,3,4]) && safeOfficeZipContains_(bytes, 'ppt/presentation.xml');
   if (ext === 'ppt') return starts([208,207,17,224,161,177,26,225]);
   return false;
 }
