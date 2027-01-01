@@ -160,8 +160,12 @@
 
         form.reset();
         form.dispatchEvent(new Event('input', {bubbles: true}));
-        status.textContent = 'Submission received successfully.';
+        status.textContent = confirmed.orderId ? 'Submission received. Your Order ID is ' + confirmed.orderId + '.' : 'Submission received successfully.';
         const dialog = document.getElementById('thanks');
+        if (dialog && confirmed.orderId) {
+          const message = dialog.querySelector('p');
+          if (message) message.textContent = 'Your request has been received. Your Order ID is ' + confirmed.orderId + '. Keep this reference handy when contacting Scribhana.';
+        }
         if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
       } catch (error) {
         status.textContent = (error && error.message ? error.message : 'Submission failed.') +
