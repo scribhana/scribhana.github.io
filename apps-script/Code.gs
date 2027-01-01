@@ -1101,7 +1101,7 @@ function writerSheet_(){
 function writerOrdersSheet_(){
   const ss=SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty(SHEET_PROPERTY));
   let sh=ss.getSheetByName('Writer Orders');
-  if(!sh){sh=ss.insertSheet('Writer Orders');sh.appendRow(['Order ID','Notified At','Assigned Writer ID','Assigned At','Work File URL','Work File Name','Work Submitted At','Admin Status']);sh.setFrozenRows(1);}
+  if(!sh){sh=ss.insertSheet('Writer Orders');sh.appendRow(['Order ID','Notified At','Assigned Writer ID','Assigned At','Work File URL','Work File Name','Work Submitted At','Admin Status','Payment Offer']);sh.setFrozenRows(1);}
   return sh;
 }
 function writerPasswordHash_(salt,password){
@@ -1183,7 +1183,7 @@ function adminSetWriterState(token,writerId,active,available){
 function writerSetAvailability(token,available){
   const w=requireWriter_(token);w.sh.getRange(w.rowNumber,10).setValue(!!available);return {ok:true,available:!!available};
 }
-function adminNotifyWriters(token,orderId){
+function adminNotifyWriters(token,orderId,paymentOffer){
   requireAdmin_(token);const lock=LockService.getScriptLock();lock.waitLock(20000);
   try{
     const orders=getSubmissionsSheet_().getDataRange().getValues(),order=orders.find((r,i)=>i>0&&String(r[0])===String(orderId)&&String(r[2])==='order');
@@ -1193,12 +1193,13 @@ function adminNotifyWriters(token,orderId){
     const ws=writerSheet_().getDataRange().getDisplayValues().slice(1).filter(r=>r[8]==='TRUE'&&r[9]==='TRUE'&&r[3]);
     if(!ws.length)throw new Error('There are no active, available writers to notify.');
     const url=ScriptApp.getService().getUrl()+'?view=writer';
+    const offer=String(paymentOffer||'').trim().slice(0,80);
     const subject='Scribhana: a new order opportunity is available';
     const body='A new order opportunity is available in the Scribhana Writer Portal.\n\nSign in to review the requirements, deadline and order details. The order is assigned to the first eligible writer who accepts it.\n\n'+url+'\n\nPlease do not reply to this automated message.';
     let sent=0;ws.forEach(w=>{try{MailApp.sendEmail({to:w[3],subject,body});sent++;}catch(e){}});
     if(!sent)throw new Error('Email could not be delivered to any available writer.');
-    if(existing){const n=ov.indexOf(existing)+1;os.getRange(n,2).setValue(new Date());}
-    else os.appendRow([String(orderId),new Date(),'','','','','','Notified']);
+    if(existing){const n=ov.indexOf(existing)+1;os.getRange(n,2).setValue(new Date());os.getRange(n,9).setValue(offer);}
+    else os.appendRow([String(orderId),new Date(),'','','','','','Notified',offer]);
     return {ok:true,sent};
   }finally{lock.releaseLock();}
 }
@@ -1252,6 +1253,6 @@ function writerGetMyOrders(token){
   const orders=getSubmissionsSheet_().getDataRange().getValues().slice(1);
   return meta.filter(m=>m[2]===w.id).map(m=>{
     const r=orders.find(x=>String(x[0])===m[0]);if(!r)return null;
-    return {id:m[0],workType:String(r[6]),subject:String(r[7]),deadline:String(r[8]),requirements:String(r[9]),submitted:!!m[6],submittedAt:m[6]||''};
+    return {id:m[0],workType:String(r[6]),subject:String(r[7]),deadline:String(r[8]),requirements:String(r[9]),paymentOffer:String(m[8]||''),submitted:!!m[6],submittedAt:m[6]||''};
   }).filter(Boolean);
 }
