@@ -128,7 +128,7 @@ function savePyqReport_(data) {
   const paper = papers.slice(1).find(row => String(row[0]) === paperId && String(row[8]) === 'Published');
   if (!paper) throw new Error('This paper is no longer available. Please refresh the PYQ page and try again.');
 
-  const studentId = getOrCreateStudent_(rawName, contact);
+  const studentId = '';
   const reportId = 'RPT-' + Utilities.getUuid().replace(/-/g,'').slice(0,10).toUpperCase();
   const sheet = resources.reports;
   sheet.appendRow([
@@ -142,7 +142,7 @@ function savePyqReport_(data) {
     'A question-paper issue was reported on Scribhana.',
     '',
     'Report ID: ' + reportId,
-    'Student ID: ' + studentId,
+    
     'Student: ' + rawName,
     'Contact: ' + contact,
     'Paper: ' + String(paper[4] || paper[15] || ''),
@@ -270,9 +270,9 @@ function saveSubmission(data) {
     fileUrl = file.getUrl();
   }
 
-  const studentId = getOrCreateStudent_(name, contact);
+  const orderId = kind === 'order' ? nextOrderId_() : '';
   const record = {
-    studentId: studentId,
+    orderId: orderId,
     id: Utilities.getUuid(),
     submittedAt: new Date(),
     type: kind,
@@ -299,7 +299,7 @@ function saveSubmission(data) {
     'A new submission was received on Scribhana.',
     '',
     'Type: ' + (kind === 'writer' ? applicationRole + ' application' : 'Order request'),
-    'Scribhana Student ID: ' + studentId,
+    ...(kind === 'order' ? ['Order ID: ' + orderId] : []),
     'Name: ' + name,
     'Contact: ' + contact,
     ...(kind === 'writer'
@@ -325,12 +325,10 @@ function saveSubmission(data) {
   } catch (err) {
     emailSent = false;
   }
-  if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact)) {
-    try {
-      MailApp.sendEmail({to: contact, subject: 'Your Scribhana Student ID', body: 'Hello ' + name + ',\n\nYour Scribhana Student ID is: ' + studentId + '\n\nKeep this ID safe. You can use it to look up your Scribhana requests and orders.\n\n— Scribhana'});
-    } catch (err) {}
+  if (kind === 'order' && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact)) {
+    try { MailApp.sendEmail({to:contact,subject:'Your Scribhana Order ID · '+orderId,body:'Hello '+name+',\n\nYour Scribhana Order ID is: '+orderId+'\n\nKeep this reference handy when contacting Scribhana about this request.\n\n— Scribhana'}); } catch (err) {}
   }
-  const response = {ok: true, studentId: studentId, fileUrl: fileUrl, emailSent: emailSent};
+  const response = {ok:true,orderId:orderId,fileUrl:fileUrl,emailSent:emailSent};
   rememberSubmissionRequest_(requestId, response);
   return response;
 }
@@ -350,9 +348,9 @@ function claimSubmissionRequest_(requestId) {
     if (existing) {
       try {
         const parsed = JSON.parse(existing);
-        return {ok:true, duplicate:true, studentId:parsed.studentId || '', fileUrl:'', emailSent:false};
+        return {ok:true, duplicate:true, orderId:parsed.orderId || '', fileUrl:'', emailSent:false};
       } catch (err) {
-        return {ok:true, duplicate:true, processing:true, studentId:'', fileUrl:'', emailSent:false};
+        return {ok:true, duplicate:true, processing:true, orderId:'', fileUrl:'', emailSent:false};
       }
     }
     cache.put(key, 'PROCESSING', 21600);
@@ -366,6 +364,13 @@ function rememberSubmissionRequest_(requestId, response) {
   CacheService.getScriptCache().put(submissionRequestCacheKey_(requestId), JSON.stringify(response), 21600);
 }
 
+
+function nextOrderId_(){
+  const lock=LockService.getScriptLock();lock.waitLock(20000);
+  try{const props=PropertiesService.getScriptProperties(),sh=getSubmissionsSheet_(),rows=sh.getDataRange().getDisplayValues();let max=Number(props.getProperty('SCRIBHANA_ORDER_COUNTER')||0);rows.slice(1).forEach(r=>{const m=String(r[13]||'').match(/^SH-ORD-(\d+)$/);if(m)max=Math.max(max,Number(m[1]));});max++;props.setProperty('SCRIBHANA_ORDER_COUNTER',String(max));return 'SH-ORD-'+String(max).padStart(4,'0');}
+  finally{lock.releaseLock();}
+}
+
 function appendSubmission_(r) {
   const sheet = getSubmissionsSheet_();
   const lock = LockService.getScriptLock();
@@ -374,7 +379,7 @@ function appendSubmission_(r) {
     sheet.appendRow([
       r.id, r.submittedAt, r.type, sheetSafe_(r.name), sheetSafe_(r.contact), sheetSafe_(r.college),
       sheetSafe_(r.workType), sheetSafe_(r.subject), sheetSafe_(r.deadline), sheetSafe_(r.details), sheetSafe_(r.fileName),
-      r.fileUrl, r.status, r.studentId, r.termsVersion || '', r.termsAcceptedAt || '', sheetSafe_(r.location || ''),
+      r.fileUrl, r.status, r.orderId || '', r.termsVersion || '', r.termsAcceptedAt || '', sheetSafe_(r.location || ''),
       r.privacyNoticeVersion || '', r.privacyConsentAt || ''
     ]);
   } finally {
@@ -404,8 +409,8 @@ function getSubmissionsSheet_() {
     sheet.setFrozenRows(1);
     sheet.getRange(1, 1, 1, 13).setFontWeight('bold');
   }
-  if (sheet.getLastColumn() < 14 || String(sheet.getRange(1,14).getValue()) !== 'Scribhana Student ID') {
-    sheet.getRange(1,14).setValue('Scribhana Student ID').setFontWeight('bold');
+  if (sheet.getLastColumn() < 14 || String(sheet.getRange(1,14).getValue()) !== 'Order ID') {
+    sheet.getRange(1,14).setValue('Order ID').setFontWeight('bold');
   }
   if (String(sheet.getRange(1,15).getValue()) !== 'Terms Version') sheet.getRange(1,15).setValue('Terms Version').setFontWeight('bold');
   if (String(sheet.getRange(1,16).getValue()) !== 'Terms Accepted At') sheet.getRange(1,16).setValue('Terms Accepted At').setFontWeight('bold');
@@ -454,18 +459,12 @@ function requireAdmin_(token) {
   if (!token || CacheService.getScriptCache().get('scribhana_admin_' + token) !== 'valid') {
     throw new Error('Your admin session has expired. Please log in again.');
   }
+  CacheService.getScriptCache().put('scribhana_admin_' + token, 'valid', 21600);
 }
 
 function adminListSubmissions(token) {
   requireAdmin_(token);
   const sheet = getSubmissionsSheet_();
-  const existing = sheet.getDataRange().getValues();
-  for (let i=1;i<existing.length;i++) {
-    if (!String(existing[i][13] || '').trim() && String(existing[i][3] || '').trim() && String(existing[i][4] || '').trim()) {
-      const sid = getOrCreateStudent_(String(existing[i][3]),String(existing[i][4]));
-      sheet.getRange(i+1,14).setValue(sid);
-    }
-  }
   const values = sheet.getDataRange().getValues();
   if (values.length < 2) return [];
   return values.slice(1).map(row => ({
@@ -483,7 +482,7 @@ function adminListSubmissions(token) {
     fileName: String(row[10] || ''),
     fileUrl: String(row[11] || ''),
     status: String(row[12] || 'Pending'),
-    studentId: String(row[13] || '')
+    orderId: String(row[13] || '')
   })).reverse();
 }
 
@@ -964,11 +963,11 @@ function saveResourceReport_(data) {
   const lib=getResourceLibrary_(),values=lib.sheet.getDataRange().getDisplayValues();
   const resource=values.slice(1).find(row=>String(row[0])===resourceId&&String(row[11])==='Published');
   if(!resource)throw new Error('This resource is no longer available. Please refresh and try again.');
-  const studentId=getOrCreateStudent_(name,contact);
+  const studentId='';
   const reports=lib.reports;
   const reportId='RSR-'+Utilities.getUuid().replace(/-/g,'').slice(0,10).toUpperCase();
   reports.appendRow([reportId,new Date(),resourceId,resource[2],resource[4],resource[5],resource[6],resource[7],resource[8],issue,sheetSafe_(clean(data.details,1200)),sheetSafe_(name),sheetSafe_(contact),studentId,'Received']);
-  try{MailApp.sendEmail({to:NOTIFY_EMAIL,subject:'Scribhana resource report · '+reportId,body:['A study resource problem was reported on Scribhana.','','Report ID: '+reportId,'Student ID: '+studentId,'Student: '+name,'Contact: '+contact,'Resource: '+resource[2],'Type: '+resource[4],'Department / Course: '+[resource[5],resource[6]].filter(Boolean).join(' · '),'Semester: '+resource[7],'Subject: '+resource[8],'Issue: '+issue,'Details: '+clean(data.details,1200)].join('\n')});}catch(err){}
+  try{MailApp.sendEmail({to:NOTIFY_EMAIL,subject:'Scribhana resource report · '+reportId,body:['A study resource problem was reported on Scribhana.','','Report ID: '+reportId,'Student: '+name,'Contact: '+contact,'Resource: '+resource[2],'Type: '+resource[4],'Department / Course: '+[resource[5],resource[6]].filter(Boolean).join(' · '),'Semester: '+resource[7],'Subject: '+resource[8],'Issue: '+issue,'Details: '+clean(data.details,1200)].join('\n')});}catch(err){}
   const response={ok:true,reportId,studentId};rememberSubmissionRequest_(requestId,response);return response;
 }
 
@@ -1195,8 +1194,9 @@ function adminNotifyWriters(token,orderId,paymentOffer){
     if(!ws.length)throw new Error('There are no active, available writers to notify.');
     const url=ScriptApp.getService().getUrl()+'?view=writer';
     const offer=String(paymentOffer||'').trim().slice(0,80);
-    const subject='Scribhana: a new order opportunity is available';
-    const body='A new order opportunity is available in the Scribhana Writer Portal.\n\nSign in to review the requirements, deadline and order details. The order is assigned to the first eligible writer who accepts it.\n\n'+url+'\n\nPlease do not reply to this automated message.';
+    const subject='Scribhana: new order opportunity · '+String(order[13]||'');
+    const orderRef=String(order[13]||'');
+    const body='A new order opportunity is available in the Scribhana Writer Portal.\n\nOrder ID: '+orderRef+'\n\nSign in to review the requirements, deadline and order details. The order is assigned to the first eligible writer who accepts it.\n\n'+url+'\n\nPlease do not reply to this automated message.';
     let sent=0;ws.forEach(w=>{try{MailApp.sendEmail({to:w[3],subject,body});sent++;}catch(e){}});
     if(!sent)throw new Error('Email could not be delivered to any available writer.');
     if(existing){const n=ov.indexOf(existing)+1;os.getRange(n,2).setValue(new Date());os.getRange(n,9).setValue(offer);}
@@ -1208,7 +1208,7 @@ function writerListAvailableOrders(token){
   const w=requireWriter_(token);if(w.row[7]==='TRUE')return {mustChangePassword:true,items:[]};
   const rows=getSubmissionsSheet_().getDataRange().getValues(),meta=writerOrdersSheet_().getDataRange().getDisplayValues();
   const assigned=new Map(meta.slice(1).map(r=>[r[0],r[2]]));
-  return {mustChangePassword:false,available:w.row[9]==='TRUE',items:rows.slice(1).filter(r=>w.row[9]==='TRUE'&&String(r[2])==='order'&&['Pending','Notified'].includes(String(r[12]))&&meta.slice(1).some(m=>m[0]===String(r[0]))&&!assigned.get(String(r[0]))).map(r=>({id:String(r[0]),workType:String(r[6]),subject:String(r[7]),deadline:String(r[8]),requirements:String(r[9]),paymentOffer:String((meta.slice(1).find(m=>m[0]===String(r[0]))||[])[8]||''),submittedAt:r[1] instanceof Date?r[1].toISOString():String(r[1])}))};
+  return {mustChangePassword:false,available:w.row[9]==='TRUE',items:rows.slice(1).filter(r=>w.row[9]==='TRUE'&&String(r[2])==='order'&&['Pending','Notified'].includes(String(r[12]))&&meta.slice(1).some(m=>m[0]===String(r[0]))&&!assigned.get(String(r[0]))).map(r=>({id:String(r[0]),orderId:String(r[13]||''),workType:String(r[6]),subject:String(r[7]),deadline:String(r[8]),requirements:String(r[9]),paymentOffer:String((meta.slice(1).find(m=>m[0]===String(r[0]))||[])[8]||''),submittedAt:r[1] instanceof Date?r[1].toISOString():String(r[1])}))};
 }
 function writerClaimOrder(token,orderId){
   const w=requireWriter_(token);if(w.row[7]==='TRUE')throw new Error('Change your temporary password before accepting orders.');
@@ -1241,7 +1241,9 @@ function writerSubmitWork(token,orderId,file){
     const f=folder.createFile(Utilities.newBlob(bytes,mime,name));lockDownFile_(f);
     os.getRange(n,5,1,3).setValues([[f.getUrl(),f.getName(),new Date()]]);
     const admin=PropertiesService.getScriptProperties().getProperty(ADMIN_PASSWORD_PROPERTY);
-    MailApp.sendEmail({to:NOTIFY_EMAIL,subject:'Scribhana: writer submitted completed work',body:'Writer '+w.id+' submitted work for order '+orderId+'. Review it in the Admin Dashboard.'});
+    const orderRow=getSubmissionsSheet_().getDataRange().getValues().find((r,i)=>i>0&&String(r[0])===String(orderId));
+     const orderRef=String(orderRow&&orderRow[13]||orderId);
+     MailApp.sendEmail({to:NOTIFY_EMAIL,subject:'Writer work submitted · '+orderRef,body:'Writer '+w.id+' submitted completed work.\n\nOrder ID: '+orderRef+'\n\nReview it in the Admin Dashboard.'});
     return {ok:true};
   }finally{lock.releaseLock();}
 }
@@ -1254,6 +1256,6 @@ function writerGetMyOrders(token){
   const orders=getSubmissionsSheet_().getDataRange().getValues().slice(1);
   return meta.filter(m=>m[2]===w.id).map(m=>{
     const r=orders.find(x=>String(x[0])===m[0]);if(!r)return null;
-    return {id:m[0],workType:String(r[6]),subject:String(r[7]),deadline:String(r[8]),requirements:String(r[9]),paymentOffer:String(m[8]||''),submitted:!!m[6],submittedAt:m[6]||''};
+    return {id:m[0],orderId:String(r[13]||''),workType:String(r[6]),subject:String(r[7]),deadline:String(r[8]),requirements:String(r[9]),paymentOffer:String(m[8]||''),submitted:!!m[6],submittedAt:m[6]||''};
   }).filter(Boolean);
 }
