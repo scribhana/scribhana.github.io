@@ -171,6 +171,26 @@ body{background:var(--hs-paper)!important}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.hs-sidebar *{transition:none!important}}
 
+
+/* Submission categories and compact action controls */
+.submission-section{margin:18px 0!important}
+.section-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.section-heading h2{font:600 29px 'Cormorant Garamond',Georgia,serif;margin:0 0 3px}
+.section-heading p{margin:0}
+.eyebrow{font:700 9px 'DM Sans',Arial,sans-serif;letter-spacing:.2em;color:#A87945;margin:0 0 6px}
+.section-count{display:inline-flex;align-items:center;white-space:nowrap;border:1px solid #DED4C5;background:#EEE7DB;color:#705638;border-radius:30px;padding:7px 12px;font:600 11px 'DM Sans',Arial,sans-serif}
+.action-group{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:150px}
+.action-group button{min-height:34px;padding:8px 11px!important;border-radius:5px!important;font-size:11px!important;line-height:1.2;white-space:normal}
+.action-group button[style*="9b3434"],.action-group button.danger{background:#8F3932!important}
+.action-group button.secondary{background:#E8DFD1!important;color:#302B25!important}
+.action-group select{min-width:120px}
+#writerRows .action-group{min-width:190px}
+#writerRows td{vertical-align:middle}
+.submission-section .table-wrap{margin-top:6px}
+.submission-section .table-wrap table{min-width:1050px}
+.submission-section td:last-child{min-width:160px}
+@media(max-width:700px){.section-heading{display:block}.section-count{margin-top:10px}.action-group{min-width:130px}}
+
 </style>
 </head>
 <body>
@@ -230,14 +250,14 @@ body{background:var(--hs-paper)!important}
         <p id="resourceReportMessage" class="muted" aria-live="polite"></p>
         <div class="table-wrap"><table style="min-width:1000px"><thead><tr><th>Received</th><th>Resource</th><th>Student</th><th>Problem</th><th>Status</th><th>Action</th></tr></thead><tbody id="resourceReportRows"></tbody></table><div id="resourceReportsEmpty" class="empty hidden">No study resource reports yet.</div></div>
       </section>
-      <section class="panel" style="margin:18px 0">
-      <h2 style="font:24px Georgia,serif;margin:0 0 8px">Recent submissions</h2>
-      <p class="muted" style="margin:0 0 12px">Review incoming requests and update their progress.</p>
-      <div id="message" class="muted" aria-live="polite"></div>
-      <div class="table-wrap"><table>
-        <thead><tr><th>Received</th><th>Submission</th><th>Contact</th><th>Details</th><th>File</th><th>Status</th><th>Action</th></tr></thead>
-        <tbody id="rows"></tbody>
-      </table><div id="empty" class="empty hidden">No submissions yet. New applications and orders will appear here.</div></div>
+      <section class="submission-section panel">
+        <div class="section-heading"><div><p class="eyebrow">INCOMING WORK</p><h2>Order submissions</h2><p class="muted">New student orders, progress, writer notifications and completed work.</p></div><span class="section-count" id="orderCount">0 orders</span></div>
+        <div id="message" class="muted" aria-live="polite"></div>
+        <div class="table-wrap"><table><thead><tr><th>Received</th><th>Student / Order</th><th>Contact</th><th>Requirements</th><th>File</th><th>Status</th><th>Actions</th></tr></thead><tbody id="orderRows"></tbody></table><div id="orderEmpty" class="empty">No order submissions yet.</div></div>
+      </section>
+      <section class="submission-section panel">
+        <div class="section-heading"><div><p class="eyebrow">PEOPLE</p><h2>Writer applications</h2><p class="muted">Review applicants, approve or reject applications, and create writer portal logins.</p></div><span class="section-count" id="writerApplicationCount">0 applications</span></div>
+        <div class="table-wrap"><table><thead><tr><th>Received</th><th>Applicant</th><th>Contact</th><th>Application details</th><th>Documents</th><th>Review status</th><th>Actions</th></tr></thead><tbody id="writerApplicationRows"></tbody></table><div id="writerApplicationEmpty" class="empty">No writer applications yet.</div></div>
       </section>
     </section>
   </main>
@@ -281,7 +301,7 @@ body{background:var(--hs-paper)!important}
     try{
       const items=await call('adminListSubmissions',token);
       const assignmentRows=await call('adminGetWriterAssignments',token);const assignmentMap=new Map(assignmentRows.map(x=>[x.orderId,x]));
-      byId('rows').replaceChildren();
+      byId('orderRows').replaceChildren();byId('writerApplicationRows').replaceChildren();
       let pending=0,completed=0;
       items.forEach(item=>{
         if(item.status==='Completed')completed++;else pending++;
@@ -314,7 +334,7 @@ body{background:var(--hs-paper)!important}
           try{await call('adminUpdateStatus',token,item.id,select.value);byId('message').textContent='Status saved.';await load();}
           catch(err){showError('message',err);select.disabled=false;}
         });
-        addCell(tr,select);const actions=document.createElement('div');
+        addCell(tr,select);const actions=document.createElement('div');actions.className='action-group';
         if(item.type==='writer'){
           if(item.status==='Pending'){
             const approve=document.createElement('button');approve.type='button';approve.textContent='Approve';approve.addEventListener('click',async()=>{approve.disabled=true;try{await call('adminReviewWriterApplication',token,item.id,'Approved');await load();}catch(e){showError('message',e);approve.disabled=false;}});actions.appendChild(approve);
@@ -325,10 +345,10 @@ body{background:var(--hs-paper)!important}
         } else if(item.type==='order'&&item.status!=='Completed'){
           const notify=document.createElement('button');notify.type='button';notify.textContent='Notify available writers';notify.addEventListener('click',async()=>{notify.disabled=true;try{const payment=prompt('Offered payment for this order (optional; e.g. ₹500):','');if(payment===null){notify.disabled=false;return;}const r=await call('adminNotifyWriters',token,item.id,payment);byId('message').textContent='Opportunity emailed to '+r.sent+' available writer(s).';notify.textContent='Notified';}catch(e){showError('message',e);notify.disabled=false;}});actions.appendChild(notify);
         }
-        const del=document.createElement('button');del.type='button';del.textContent='Delete';del.style.background='#9b3434';del.addEventListener('click',async()=>{if(!confirm('Delete this submission record? Any associated uploaded file will be moved to Google Drive Trash.'))return;del.disabled=true;try{await call('adminDeleteSubmission',token,item.id);byId('message').textContent='Submission deleted.';await load();}catch(err){showError('message',err);del.disabled=false;}});actions.appendChild(del);addCell(tr,actions);byId('rows').appendChild(tr);
+        const del=document.createElement('button');del.type='button';del.textContent='Delete';del.style.background='#9b3434';del.addEventListener('click',async()=>{if(!confirm('Delete this submission record? Any associated uploaded file will be moved to Google Drive Trash.'))return;del.disabled=true;try{await call('adminDeleteSubmission',token,item.id);byId('message').textContent='Submission deleted.';await load();}catch(err){showError('message',err);del.disabled=false;}});actions.appendChild(del);addCell(tr,actions);(item.type==='writer'?byId('writerApplicationRows'):byId('orderRows')).appendChild(tr);
       });
       byId('total').textContent=items.length;byId('pending').textContent=pending;byId('completed').textContent=completed;
-      byId('empty').classList.toggle('hidden',items.length!==0);
+      const orderItems=items.filter(item=>item.type==='order'),writerItems=items.filter(item=>item.type==='writer');byId('orderEmpty').classList.toggle('hidden',orderItems.length!==0);byId('writerApplicationEmpty').classList.toggle('hidden',writerItems.length!==0);byId('orderCount').textContent=orderItems.length+' order'+(orderItems.length===1?'':'s');byId('writerApplicationCount').textContent=writerItems.length+' application'+(writerItems.length===1?'':'s');
       byId('message').textContent=items.length?'Showing latest submissions first.':'';
       await loadWriters();
       await loadPdfReports();
@@ -343,7 +363,7 @@ body{background:var(--hs-paper)!important}
       writers.forEach(w=>{
         const tr=document.createElement('tr');addCell(tr,textNode('strong',w.writerId+' · '+w.name));addCell(tr,textNode('span',w.email));addCell(tr,textNode('span',w.role));
         addCell(tr,textNode('span',w.available?'Available':'Unavailable'));addCell(tr,textNode('span',w.active?'Active':'Deactivated'));
-        const actions=document.createElement('div');const toggle=document.createElement('button');toggle.type='button';toggle.textContent=w.active?'Deactivate':'Activate';toggle.addEventListener('click',async()=>{toggle.disabled=true;try{await call('adminSetWriterState',token,w.writerId,!w.active,w.available);await loadWriters();}catch(e){byId('writerAccountMessage').textContent=e.message;toggle.disabled=false;}});actions.appendChild(toggle);
+        const actions=document.createElement('div');actions.className='action-group';const toggle=document.createElement('button');toggle.type='button';toggle.textContent=w.active?'Deactivate':'Activate';toggle.addEventListener('click',async()=>{toggle.disabled=true;try{await call('adminSetWriterState',token,w.writerId,!w.active,w.available);await loadWriters();}catch(e){byId('writerAccountMessage').textContent=e.message;toggle.disabled=false;}});actions.appendChild(toggle);
         const avail=document.createElement('button');avail.type='button';avail.className='secondary';avail.textContent=w.available?'Set unavailable':'Set available';avail.disabled=!w.active;avail.addEventListener('click',async()=>{avail.disabled=true;try{await call('adminSetWriterState',token,w.writerId,w.active,!w.available);await loadWriters();}catch(e){byId('writerAccountMessage').textContent=e.message;avail.disabled=false;}});actions.appendChild(avail);addCell(tr,actions);host.appendChild(tr);
       });
       byId('writerAccountMessage').textContent=writers.length?writers.length+' writer account(s).':'No writer accounts created yet.';
