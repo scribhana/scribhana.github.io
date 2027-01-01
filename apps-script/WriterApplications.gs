@@ -105,7 +105,7 @@ function adminCreateWriterAccount(token, applicationId, email, initialPassword) 
   const address = String(email || '').trim().toLowerCase();
   const password = String(initialPassword || '');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(address)) throw new Error('Enter a valid writer login email address.');
-  if (password.length < 10 || password.length > 128) throw new Error('Use an initial password between 10 and 128 characters.');
+  if (password.length < 12 || password.length > 128) throw new Error('Use an initial password between 12 and 128 characters.');
   const submissions = adminListSubmissions(token);
   const application = submissions.find(item => item.type === 'writer' && String(item.id) === id);
   if (!application) throw new Error('Writer application not found.');
