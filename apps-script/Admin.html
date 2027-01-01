@@ -426,7 +426,7 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
           accountBox.append(textNode('strong','Create writer account'));
           accountBox.append(textNode('p','Set a separate login email and initial password. This does not change the application contact details.'));
           const email=document.createElement('input');email.type='email';email.autocomplete='off';email.placeholder='Writer login email (username)';email.setAttribute('aria-label','Writer login email');email.className='field';email.style.margin='8px 0';
-          const pass=document.createElement('input');pass.type='password';pass.autocomplete='new-password';pass.placeholder='Initial password (10+ characters)';pass.setAttribute('aria-label','Initial writer password');pass.className='field';pass.style.margin='8px 0';
+          const pass=document.createElement('input');pass.type='password';pass.autocomplete='new-password';pass.placeholder='Initial password (12+ characters)';pass.setAttribute('aria-label','Initial writer password');pass.className='field';pass.style.margin='8px 0';
           const create=document.createElement('button');create.type='button';create.textContent='Create account';
           const status=textNode('p','');status.className='muted';status.setAttribute('role','status');
           create.addEventListener('click',async()=>{
