@@ -173,8 +173,8 @@ body{background:var(--hs-paper)!important}
 </head>
 <body>
   <main class="wrap">
-    <h1 class="brand">Scribhana Admin</h1>
-    <p class="sub">Private submissions dashboard</p>
+    <h1 class="brand">Scribhana · Workspace</h1>
+    <p class="sub">Admin dashboard <span aria-hidden="true">/</span> Manage orders, writers and reports</p>
     <section id="login" class="panel login">
       <h2 style="font:24px Georgia,serif;margin:0 0 8px">Admin sign in</h2>
       <p class="muted">Enter your private dashboard password.</p>
@@ -228,11 +228,15 @@ body{background:var(--hs-paper)!important}
         <p id="resourceReportMessage" class="muted" aria-live="polite"></p>
         <div class="table-wrap"><table style="min-width:1000px"><thead><tr><th>Received</th><th>Resource</th><th>Student</th><th>Problem</th><th>Status</th><th>Action</th></tr></thead><tbody id="resourceReportRows"></tbody></table><div id="resourceReportsEmpty" class="empty hidden">No study resource reports yet.</div></div>
       </section>
+      <section class="panel" style="margin:18px 0">
+      <h2 style="font:24px Georgia,serif;margin:0 0 8px">Recent submissions</h2>
+      <p class="muted" style="margin:0 0 12px">Review incoming requests and update their progress.</p>
       <div id="message" class="muted" aria-live="polite"></div>
       <div class="table-wrap"><table>
         <thead><tr><th>Received</th><th>Submission</th><th>Contact</th><th>Details</th><th>File</th><th>Status</th><th>Action</th></tr></thead>
         <tbody id="rows"></tbody>
       </table><div id="empty" class="empty hidden">No submissions yet. New applications and orders will appear here.</div></div>
+      </section>
     </section>
   </main>
 <script>
