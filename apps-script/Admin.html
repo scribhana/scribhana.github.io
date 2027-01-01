@@ -205,7 +205,7 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
         if(item.subject)detail.appendChild(textNode('strong',item.subject));
         if(item.deadline)detail.appendChild(textNode('small','Deadline: '+item.deadline));
         if(item.details)detail.appendChild(textNode('small',item.details));
-        if(item.type==='order'){const assignment=assignmentMap.get(item.id);if(assignment&&assignment.writerId)detail.appendChild(textNode('small','Assigned to: '+assignment.writerId+(assignment.submittedAt?' · Work submitted':' · Awaiting work')));else if(assignment&&assignment.notifiedAt)detail.appendChild(textNode('small','Sent to available writers'));}
+        if(item.type==='order'){const assignment=assignmentMap.get(item.id);if(assignment&&assignment.writerId){detail.appendChild(textNode('small','Assigned to: '+assignment.writerId+(assignment.submittedAt?' · Work submitted':' · Awaiting work')));if(assignment.fileUrl){const workLink=textNode('a',assignment.fileName||'Open completed work');workLink.href=assignment.fileUrl;workLink.target='_blank';workLink.rel='noopener';detail.appendChild(workLink);}}else if(assignment&&assignment.notifiedAt)detail.appendChild(textNode('small','Sent to available writers'));}
         addCell(tr,detail);
         const fileCell=document.createElement('div');
         if(item.fileUrl){const a=textNode('a',item.fileName||'Open uploaded file');a.href=item.fileUrl;a.target='_blank';a.rel='noopener';fileCell.appendChild(a);}
