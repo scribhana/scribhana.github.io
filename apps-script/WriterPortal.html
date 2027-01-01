@@ -141,9 +141,9 @@
     }catch(err){msg('loginMessage',err.message||String(err));}finally{$('loginButton').disabled=false;}
   });
   $('changeForm').addEventListener('submit',async function(e){e.preventDefault();var p=$('newPassword').value,c=$('confirmPassword').value;
-    if(p!==c){msg('changeMessage','The passwords do not match.');return;}if(p.length<10){msg('changeMessage','Use at least 10 characters.');return;}
+    if(p!==c){msg('changeMessage','The passwords do not match.');return;}if(p.length<12){msg('changeMessage','Use at least 12 characters.');return;}
     $('changeButton').disabled=true;msg('changeMessage','Saving your new password…');
-    try{await call('writerChangePassword',token,p);$('newPassword').value='';$('confirmPassword').value='';await loadWorkspace();}
+    try{var changed=await call('writerChangePassword',token,p);token=changed.token;$('newPassword').value='';$('confirmPassword').value='';await loadWorkspace();}
     catch(err){msg('changeMessage',err.message||String(err));}finally{$('changeButton').disabled=false;}
   });
   document.querySelectorAll('.nav').forEach(function(b){b.addEventListener('click',function(){switchView(b.dataset.view);});});
