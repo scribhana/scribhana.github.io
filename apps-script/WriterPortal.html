@@ -1,108 +1,154 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <base target="_top">
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="robots" content="noindex,nofollow">
-  <title>Writer Sign In | Scribhana</title>
+  <base target="_top"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow"><title>Writer Workspace | Scribhana</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    :root{--paper:#F5F0E6;--cream:#FBF8F1;--ink:#242321;--muted:#776B5D;--line:#DED3C1;--bronze:#A87945}
-    *{box-sizing:border-box}
-    body{margin:0;min-height:100vh;background:var(--paper);color:var(--ink);font:15px/1.6 'DM Sans',sans-serif;display:grid;place-items:center;padding:24px}
-    .shell{width:min(100%,470px)}
-    .brand{font:600 38px/1 'Cormorant Garamond',serif;text-align:center;margin:0 0 8px}
-    .tag{text-align:center;color:var(--muted);font-size:11px;letter-spacing:.2em;margin:0 0 28px}
-    .panel{background:var(--cream);border:1px solid var(--line);padding:clamp(22px,5vw,34px);box-shadow:0 12px 40px #3928150b}
-    h1{font:600 30px/1.15 'Cormorant Garamond',serif;margin:0 0 8px}
-    p{margin:0 0 18px;color:var(--muted)}
-    label{display:block;font-size:13px;font-weight:600;margin:16px 0 7px}
-    input{display:block;width:100%;padding:13px 14px;border:1px solid #CFC1AD;border-radius:3px;background:#FFFCF6;color:var(--ink);font:15px 'DM Sans',sans-serif}
-    input:focus{outline:2px solid #A8794580;border-color:var(--bronze)}
-    button{width:100%;margin-top:20px;padding:13px 16px;border:0;border-radius:3px;background:var(--ink);color:white;font:600 14px 'DM Sans',sans-serif;cursor:pointer}
-    button:disabled{opacity:.55;cursor:wait}
-    .message{min-height:24px;margin:14px 0 0;color:#8c3029;font-size:13px}
-    .success{color:#386b4a}
-    .hidden{display:none!important}
-    .hint{font-size:12px;margin:8px 0 0}
-    .footer{text-align:center;color:var(--muted);font-size:12px;margin:20px 0 0}
+    :root{--paper:#f5f0e6;--surface:#fffdf8;--ink:#282621;--muted:#81786d;--line:#e6ddcf;--accent:#987044;--accent-soft:#f2e8d8;--green:#47775b;--red:#9b4940}
+    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.6 'DM Sans',sans-serif}
+    button,input,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.55;cursor:wait}
+    .hidden{display:none!important}.auth{min-height:100vh;display:grid;place-items:center;padding:24px}.auth-card{width:min(100%,440px);background:var(--surface);border:1px solid var(--line);padding:34px;box-shadow:0 18px 50px #3928150b}
+    .brand{font:600 40px/1 'Cormorant Garamond',serif;text-align:center}.tag{text-align:center;color:var(--muted);font-size:10px;letter-spacing:.22em;margin:8px 0 30px}
+    h1,h2,h3{font-family:'Cormorant Garamond',serif;font-weight:600}h1{font-size:34px;line-height:1.1;margin:0 0 8px}h2{font-size:27px;margin:0 0 6px}h3{font-size:21px;margin:0 0 6px}
+    p{color:var(--muted);margin:0 0 14px}.field-label{display:block;font-size:12px;font-weight:700;margin:15px 0 6px}
+    .field{width:100%;border:1px solid #d8cbb8;background:#fffefa;border-radius:5px;padding:12px;color:var(--ink)}.field:focus{outline:2px solid #98704455;border-color:var(--accent)}
+    .btn{border:0;border-radius:5px;padding:11px 16px;background:var(--ink);color:white;font-weight:700}.btn.secondary{background:var(--accent-soft);color:var(--ink);border:1px solid var(--line)}.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+    .full{width:100%;margin-top:20px}.message{min-height:22px;margin-top:12px;color:var(--red);font-size:13px}.message.ok{color:var(--green)}
+    .app{min-height:100vh}.topbar{height:74px;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(24px,calc((100vw - 1240px)/2));gap:18px}
+    .topbrand{font:600 30px/1 'Cormorant Garamond',serif}.topright{display:flex;align-items:center;gap:14px}.avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);font-weight:700;color:var(--accent)}
+    .layout{width:min(1240px,100%);margin:28px auto;padding:0 22px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:26px}
+    .sidebar{align-self:start;background:var(--surface);border:1px solid var(--line);padding:12px;position:sticky;top:20px}
+    .nav{width:100%;text-align:left;padding:12px;border:0;background:transparent;color:var(--muted);border-radius:5px;font-weight:600;margin:2px 0}.nav.active,.nav:hover{background:var(--accent-soft);color:var(--ink)}
+    .side-note{border-top:1px solid var(--line);margin-top:14px;padding:14px 8px 4px;font-size:11px;color:var(--muted)}
+    .content{min-width:0}.welcome{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin:4px 0 22px}.eyebrow{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:6px}
+    .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:22px}.stat,.panel,.task{background:var(--surface);border:1px solid var(--line);border-radius:7px}
+    .stat{padding:17px}.stat span{display:block;color:var(--muted);font-size:12px}.stat strong{font:600 32px/1.2 'Cormorant Garamond',serif}
+    .panel{padding:22px;margin-bottom:18px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+    .task-list{display:grid;gap:12px}.task{padding:17px}.task-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.task p{white-space:pre-wrap;margin:8px 0}.pill{display:inline-block;border-radius:99px;padding:4px 9px;background:#eee9e0;color:#6c6257;font-size:11px;font-weight:700;white-space:nowrap}.pill.assigned{background:#f3eadb;color:#8a602f}.pill.submitted{background:#e7edf3;color:#526b83}.pill.reviewed{background:#e7efe7;color:#47775b}
+    .meta{font-size:12px;color:var(--muted)}.empty{padding:30px 18px;text-align:center;border:1px dashed var(--line);border-radius:6px;color:var(--muted)}
+    .submit-box{margin-top:14px;padding:16px;background:#faf6ee;border:1px solid var(--line);border-radius:6px}.submit-box textarea{min-height:90px;resize:vertical}
+    .history-item{padding:15px 0;border-top:1px solid var(--line)}.history-item:first-child{border-top:0}.history-top{display:flex;justify-content:space-between;gap:12px}
+    .profile-grid{display:grid;grid-template-columns:150px 1fr;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.profile-grid span:first-child{color:var(--muted);font-size:12px}
+    .footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
+    @media(max-width:760px){.layout{grid-template-columns:1fr;margin:16px auto;gap:14px}.sidebar{position:static;display:flex;overflow:auto;padding:6px;gap:4px}.nav{width:auto;white-space:nowrap;padding:9px 12px}.side-note{display:none}.topbar{height:64px;padding:0 18px}.welcome{align-items:flex-start;flex-direction:column}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:27px}.panel{padding:17px}}
+    @media(max-width:420px){.stats{grid-template-columns:1fr 1fr}.stat:last-child{grid-column:span 2}.auth-card{padding:24px}}
   </style>
 </head>
 <body>
-  <main class="shell">
-    <div class="brand">Scribhana</div>
-    <div class="tag">WORDS INTO WORK.</div>
-    <section id="loginPanel" class="panel">
-      <h1>Writer sign in</h1>
-      <p>Sign in using the email address and initial password provided by Scribhana.</p>
-      <form id="loginForm">
-        <label for="email">Email address</label>
-        <input id="email" type="email" autocomplete="username" required>
-        <label for="password">Password</label>
-        <input id="password" type="password" autocomplete="current-password" required>
-        <button id="loginButton" type="submit">Sign in</button>
-      </form>
-      <div id="loginMessage" class="message" role="alert" aria-live="polite"></div>
-    </section>
-    <section id="changePanel" class="panel hidden">
-      <h1>Set your new password</h1>
-      <p>This is your first sign-in. For your security, you must replace the initial password before continuing.</p>
-      <form id="changeForm">
-        <label for="newPassword">New password</label>
-        <input id="newPassword" type="password" autocomplete="new-password" minlength="10" maxlength="128" required>
-        <p class="hint">Use at least 10 characters. Do not reuse your initial password.</p>
-        <label for="confirmPassword">Confirm new password</label>
-        <input id="confirmPassword" type="password" autocomplete="new-password" minlength="10" maxlength="128" required>
-        <button id="changeButton" type="submit">Change password</button>
-      </form>
-      <div id="changeMessage" class="message" role="alert" aria-live="polite"></div>
-    </section>
-    <section id="welcomePanel" class="panel hidden">
-      <h1>Welcome to Scribhana<span id="writerName"></span></h1>
-      <p>Your writer account is active and your password is up to date.</p>
-      <p><strong>Writer ID:</strong> <span id="writerId"></span></p>
-      <p>You'll be able to use this account for Scribhana writer work when your workspace tools are made available.</p>
-      <button id="logoutButton" type="button">Sign out</button>
-    </section>
-    <div class="footer">Private writer access · Scribhana</div>
+  <main id="auth" class="auth">
+    <div class="auth-card">
+      <div class="brand">Scribhana</div><div class="tag">WORDS INTO WORK.</div>
+      <section id="loginPanel"><h1>Writer sign in</h1><p>Use the login email and password shared by the Scribhana team.</p>
+        <form id="loginForm"><label class="field-label" for="email">Login email</label><input class="field" id="email" type="email" autocomplete="username" required>
+          <label class="field-label" for="password">Password</label><input class="field" id="password" type="password" autocomplete="current-password" required>
+          <button class="btn full" id="loginButton">Sign in</button></form><div class="message" id="loginMessage" role="alert"></div>
+      </section>
+      <section id="changePanel" class="hidden"><h1>Create a new password</h1><p>For account security, replace the initial password before opening your workspace.</p>
+        <form id="changeForm"><label class="field-label" for="newPassword">New password</label><input class="field" id="newPassword" type="password" minlength="10" maxlength="128" autocomplete="new-password" required>
+          <label class="field-label" for="confirmPassword">Confirm new password</label><input class="field" id="confirmPassword" type="password" minlength="10" maxlength="128" autocomplete="new-password" required>
+          <button class="btn full" id="changeButton">Save password</button></form><div class="message" id="changeMessage" role="alert"></div>
+      </section>
+    </div>
   </main>
-  <script>
-    (function(){
-      var token='';
-      var el=function(id){return document.getElementById(id);};
-      function show(id){['loginPanel','changePanel','welcomePanel'].forEach(function(k){el(k).classList.toggle('hidden',k!==id);});}
-      function message(id,value,ok){el(id).textContent=value||'';el(id).classList.toggle('success',!!ok);}
-      function run(name){var args=[].slice.call(arguments,1);return new Promise(function(resolve,reject){var runner=google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);runner[name].apply(runner,args);});}
-      el('loginForm').addEventListener('submit',async function(event){
-        event.preventDefault();el('loginButton').disabled=true;message('loginMessage','');
-        try{
-          var result=await run('writerLogin',el('email').value,el('password').value);
-          token=result.token;el('password').value='';el('writerId').textContent=result.writerId||'—';
-          if(result.mustChangePassword)show('changePanel');
-          else{el('writerName').textContent=result.name?' · '+result.name:'';show('welcomePanel');}
-        }catch(error){message('loginMessage',error.message||String(error));}
-        finally{el('loginButton').disabled=false;}
-      });
-      el('changeForm').addEventListener('submit',async function(event){
-        event.preventDefault();message('changeMessage','');
-        var next=el('newPassword').value,confirm=el('confirmPassword').value;
-        if(next!==confirm){message('changeMessage','The passwords do not match.');return;}
-        if(next.length<10){message('changeMessage','Use at least 10 characters.');return;}
-        el('changeButton').disabled=true;
-        try{
-          await run('writerChangePassword',token,next);
-          el('newPassword').value='';el('confirmPassword').value='';
-          show('welcomePanel');message('changeMessage','Password changed successfully.',true);
-        }catch(error){message('changeMessage',error.message||String(error));}
-        finally{el('changeButton').disabled=false;}
-      });
-      el('logoutButton').addEventListener('click',async function(){
-        try{if(token)await run('writerLogout',token);}catch(error){}
-        token='';el('email').value='';el('password').value='';show('loginPanel');
-      });
-    })();
-  </script>
-</body>
-</html>
+  <div id="app" class="app hidden">
+    <header class="topbar"><div class="topbrand">Scribhana</div><div class="topright"><div class="avatar" id="avatar">W</div><span id="topName">Writer</span><button class="btn ghost" id="logoutButton">Sign out</button></div></header>
+    <div class="layout">
+      <aside class="sidebar">
+        <button class="nav active" data-view="dashboard">Overview</button><button class="nav" data-view="tasks">My assignments</button><button class="nav" data-view="submissions">My submissions</button><button class="nav" data-view="profile">My profile</button>
+        <div class="side-note">Private writer workspace<br>Keep your login details secure.</div>
+      </aside>
+      <main class="content">
+        <section id="view-dashboard" class="view">
+          <div class="welcome"><div><div class="eyebrow">Writer workspace</div><h1 id="greeting">Welcome back.</h1><p>Here’s what’s happening with your writing work.</p></div><span class="pill" id="writerBadge">WRITER</span></div>
+          <div class="stats"><div class="stat"><span>Assigned tasks</span><strong id="statAssigned">0</strong></div><div class="stat"><span>Submitted</span><strong id="statSubmitted">0</strong></div><div class="stat"><span>Reviewed</span><strong id="statReviewed">0</strong></div></div>
+          <section class="panel"><div class="section-head"><div><h2>Recent assignments</h2><p>Your latest tasks from the Scribhana team.</p></div><button class="btn secondary" data-goto="tasks">View all</button></div><div id="recentTasks" class="task-list"></div></section>
+          <section class="panel"><h2>Recent activity</h2><div id="recentActivity"></div></section>
+        </section>
+        <section id="view-tasks" class="view hidden"><div class="welcome"><div><div class="eyebrow">Your workload</div><h1>My assignments</h1><p>Open a task to read the brief and submit your completed work.</p></div></div><div id="allTasks" class="task-list"></div></section>
+        <section id="view-submissions" class="view hidden"><div class="welcome"><div><div class="eyebrow">Your work history</div><h1>My submissions</h1><p>See what you’ve sent and any feedback from the team.</p></div></div><section class="panel"><div id="submissionHistory"></div></section></section>
+        <section id="view-profile" class="view hidden"><div class="welcome"><div><div class="eyebrow">Account details</div><h1>My profile</h1><p>Your Scribhana writer account information.</p></div></div><section class="panel"><div class="profile-grid"><span>Writer name</span><strong id="profileName">—</strong></div><div class="profile-grid"><span>Writer ID</span><strong id="profileId">—</strong></div><div class="profile-grid"><span>Login email</span><strong id="profileEmail">—</strong></div><div class="profile-grid"><span>Account type</span><strong>Writer</strong></div></section></section>
+      </main>
+    </div><div class="footer">Scribhana · Private writer access</div>
+  </div>
+<script>
+(function(){
+  var token='',workspace=null,selectedTask='';
+  var $=function(id){return document.getElementById(id);};
+  function call(name){var args=[].slice.call(arguments,1);return new Promise(function(resolve,reject){var runner=google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);runner[name].apply(runner,args);});}
+  function msg(id,value,ok){$(id).textContent=value||'';$(id).classList.toggle('ok',!!ok);}
+  function showAuth(id){$('loginPanel').classList.toggle('hidden',id!=='loginPanel');$('changePanel').classList.toggle('hidden',id!=='changePanel');$('auth').classList.remove('hidden');$('app').classList.add('hidden');}
+  function switchView(view){document.querySelectorAll('.view').forEach(function(node){node.classList.toggle('hidden',node.id!=='view-'+view);});document.querySelectorAll('.nav').forEach(function(node){node.classList.toggle('active',node.dataset.view===view);});}
+  function node(tag,content,cls){var n=document.createElement(tag);if(content!==undefined)n.textContent=content;if(cls)n.className=cls;return n;}
+  function pill(status){return node('span',status||'Assigned','pill '+String(status||'assigned').toLowerCase());}
+  function dateText(value){if(!value)return 'No due date';var d=new Date(value+'T00:00:00');return isNaN(d.getTime())?value:d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});}
+  function renderTask(task,compact){
+    var card=node('article',undefined,'task'),top=node('div',undefined,'task-top'),left=node('div');
+    left.append(node('h3',task.title||'Untitled assignment'));left.append(node('div','Due: '+dateText(task.dueDate),'meta'));
+    top.append(left,pill(task.status));card.append(top);
+    if(task.instructions)card.append(node('p',task.instructions));
+    if(task.feedback){var fb=node('div','Feedback: '+task.feedback,'submit-box');card.append(fb);}
+    if(task.latestSubmission){var submitted=node('div','Latest submission: '+task.latestSubmission.fileName+' · '+task.latestSubmission.status,'meta');card.append(submitted);}
+    if(!compact){var action=node('button',task.status==='Submitted'?'Submit an update':'Submit completed work','btn secondary');action.type='button';action.style.marginTop='8px';action.addEventListener('click',function(){openSubmit(task.taskId,card);});card.append(action);}
+    return card;
+  }
+  function openSubmit(taskId,host){
+    selectedTask=taskId;var old=host.querySelector('.submit-box.form-box');if(old){old.remove();return;}
+    document.querySelectorAll('.submit-box.form-box').forEach(function(x){x.remove();});
+    var box=node('div',undefined,'submit-box form-box');box.append(node('h3','Submit your work'));
+    var label=node('label','Completed file');label.className='field-label';var file=node('input');file.type='file';file.className='field';file.accept='.pdf,.doc,.docx,.png,.jpg,.jpeg,.ppt,.pptx';label.append(file);box.append(label);
+    var noteLabel=node('label','Note for the team (optional)');noteLabel.className='field-label';var note=node('textarea');note.className='field';note.placeholder='Add a short note about your submission…';noteLabel.append(note);box.append(noteLabel);
+    var status=node('div','','message');var submit=node('button','Send submission','btn');submit.type='button';submit.style.marginTop='12px';
+    submit.addEventListener('click',async function(){
+      if(!file.files||!file.files[0]){status.textContent='Please choose the completed file.';return;}
+      var f=file.files[0];if(f.size>10*1024*1024){status.textContent='The file must be 10 MB or smaller.';return;}
+      submit.disabled=true;status.textContent='Uploading securely…';
+      try{
+        var data=await new Promise(function(resolve,reject){var reader=new FileReader();reader.onload=function(){resolve(String(reader.result).split(',').pop());};reader.onerror=reject;reader.readAsDataURL(f);});
+        await call('writerSubmitWork',token,taskId,note.value,{name:f.name,data:data});
+        status.textContent='Your work has been submitted.';status.classList.add('ok');await loadWorkspace();switchView('submissions');
+      }catch(err){status.textContent=err.message||String(err);submit.disabled=false;}
+    });
+    box.append(status,submit);host.append(box);
+  }
+  function renderHistory(items,host){
+    host.replaceChildren();if(!items.length){host.append(node('div','You haven’t submitted any work yet.','empty'));return;}
+    items.forEach(function(item){var card=node('div',undefined,'history-item'),top=node('div',undefined,'history-top');top.append(node('strong',item.fileName||'Work submission'),pill(item.status));card.append(top);
+      card.append(node('div','Submitted '+(item.submittedAt?new Date(item.submittedAt).toLocaleString():'—')+' · '+item.submissionId,'meta'));
+      if(item.note)card.append(node('p',item.note));var link=node('a','Open your submitted file');link.href=item.fileUrl;link.target='_blank';link.rel='noopener';card.append(link);
+      if(item.feedback)card.append(node('div','Team feedback: '+item.feedback,'submit-box'));host.append(card);
+    });
+  }
+  function renderWorkspace(){
+    var w=workspace.writer,tasks=workspace.tasks||[],subs=workspace.submissions||[];
+    $('topName').textContent=w.name||'Writer';$('avatar').textContent=(w.name||'W').trim().charAt(0).toUpperCase();
+    $('greeting').textContent='Welcome back'+(w.name?' , '+w.name:'')+'.';$('writerBadge').textContent=w.writerId;
+    $('statAssigned').textContent=tasks.filter(t=>t.status==='Assigned').length;
+    $('statSubmitted').textContent=tasks.filter(t=>t.status==='Submitted').length;
+    $('statReviewed').textContent=tasks.filter(t=>t.status==='Reviewed').length;
+    $('profileName').textContent=w.name||'—';$('profileId').textContent=w.writerId||'—';$('profileEmail').textContent=w.email||'—';
+    var all=$('allTasks'),recent=$('recentTasks');all.replaceChildren();recent.replaceChildren();
+    if(!tasks.length){all.append(node('div','No assignments yet. When the Scribhana team assigns work to you, it will appear here.','empty'));recent.append(node('div','You’re all caught up. No assignments yet.','empty'));}
+    else{tasks.forEach(function(t,i){all.append(renderTask(t,false));if(i<3)recent.append(renderTask(t,true));});}
+    renderHistory(subs,$('submissionHistory'));
+    var activity=$('recentActivity');activity.replaceChildren();if(!subs.length)activity.append(node('p','Your submissions and feedback will appear here.'));else subs.slice(0,3).forEach(function(s){activity.append(node('div',(s.fileName||'Work submitted')+' · '+s.status+' · '+new Date(s.submittedAt).toLocaleDateString(),'history-item'));});
+  }
+  async function loadWorkspace(){workspace=await call('writerGetWorkspace',token);renderWorkspace();$('auth').classList.add('hidden');$('app').classList.remove('hidden');}
+  $('loginForm').addEventListener('submit',async function(e){e.preventDefault();$('loginButton').disabled=true;msg('loginMessage','');
+    try{var result=await call('writerLogin',$('email').value,$('password').value);token=result.token;$('password').value='';
+      if(result.mustChangePassword)showAuth('changePanel');else await loadWorkspace();
+    }catch(err){msg('loginMessage',err.message||String(err));}finally{$('loginButton').disabled=false;}
+  });
+  $('changeForm').addEventListener('submit',async function(e){e.preventDefault();var p=$('newPassword').value,c=$('confirmPassword').value;
+    if(p!==c){msg('changeMessage','The passwords do not match.');return;}if(p.length<10){msg('changeMessage','Use at least 10 characters.');return;}
+    $('changeButton').disabled=true;msg('changeMessage','Saving your new password…');
+    try{await call('writerChangePassword',token,p);$('newPassword').value='';$('confirmPassword').value='';await loadWorkspace();}
+    catch(err){msg('changeMessage',err.message||String(err));}finally{$('changeButton').disabled=false;}
+  });
+  document.querySelectorAll('.nav').forEach(function(b){b.addEventListener('click',function(){switchView(b.dataset.view);});});
+  document.querySelectorAll('[data-goto]').forEach(function(b){b.addEventListener('click',function(){switchView(b.dataset.goto);});});
+  $('logoutButton').addEventListener('click',async function(){try{if(token)await call('writerLogout',token);}catch(err){}token='';workspace=null;$('email').value='';$('password').value='';showAuth('loginPanel');});
+})();
+</script>
+</body></html>
