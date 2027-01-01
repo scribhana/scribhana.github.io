@@ -1069,6 +1069,7 @@ function writerLogin(id,password){
 function requireWriter_(token){
   const id=token?CacheService.getScriptCache().get('scribhana_writer_'+token):'';
   if(!id)throw new Error('Your Writer Portal session has expired. Please log in again.');
+  CacheService.getScriptCache().put('scribhana_writer_'+token,id,21600);
   const sh=writerSheet_(),rows=sh.getDataRange().getDisplayValues(),row=rows.find((r,i)=>i>0&&r[0]===id);
   if(!row||row[8]!=='TRUE')throw new Error('This writer account is inactive.');
   return {id,row,sh,rowNumber:rows.indexOf(row)+1};
