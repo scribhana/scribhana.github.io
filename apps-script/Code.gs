@@ -482,7 +482,7 @@ function adminListSubmissions(token) {
     fileName: String(row[10] || ''),
     fileUrl: String(row[11] || ''),
     status: String(row[12] || 'Pending'),
-    orderId: String(row[13] || '')
+    orderId: /^SH-ORD-\\d{4,}$/.test(String(row[13] || '')) ? String(row[13]) : ''
   })).reverse();
 }
 
