@@ -1111,6 +1111,7 @@ function writerPasswordHash_(salt,password){
 }
 function writerPortalPageMarker_(){}
 function writerLogin(id,password){
+  if(!/^SCR-WR-\\d{4,}$/i.test(String(id||'').trim()))throw new Error('Enter a valid Writer ID.');
   const cache=CacheService.getScriptCache(),failKey='writer_fail_'+String(id||'').toUpperCase();
   const lock=LockService.getScriptLock();lock.waitLock(15000);
   try{
