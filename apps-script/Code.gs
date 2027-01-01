@@ -1246,3 +1246,12 @@ function writerSubmitWork(token,orderId,file){
 function adminGetWriterAssignments(token){
   requireAdmin_(token);return writerOrdersSheet_().getDataRange().getDisplayValues().slice(1).map(r=>({orderId:r[0],notifiedAt:r[1],writerId:r[2],assignedAt:r[3],fileUrl:r[4],fileName:r[5],submittedAt:r[6],status:r[7]}));
 }
+
+function writerGetMyOrders(token){
+  const w=requireWriter_(token),meta=writerOrdersSheet_().getDataRange().getDisplayValues().slice(1);
+  const orders=getSubmissionsSheet_().getDataRange().getValues().slice(1);
+  return meta.filter(m=>m[2]===w.id).map(m=>{
+    const r=orders.find(x=>String(x[0])===m[0]);if(!r)return null;
+    return {id:m[0],workType:String(r[6]),subject:String(r[7]),deadline:String(r[8]),requirements:String(r[9]),submitted:!!m[6],submittedAt:m[6]||''};
+  }).filter(Boolean);
+}
