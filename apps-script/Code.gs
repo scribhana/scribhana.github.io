@@ -181,7 +181,7 @@ function adminListPdfReports(token) {
     details:String(row[10] || ''),
     name:String(row[11] || ''),
     contact:String(row[12] || ''),
-    studentId:String(row[13] || ''),
+    
     status:String(row[14] || 'Received')
   })).reverse();
 }
@@ -746,7 +746,7 @@ function getPyqResources_() {
   let reports = ss.getSheetByName('PDF Reports');
   if (!reports) reports = ss.insertSheet('PDF Reports');
   if (!reports.getLastRow()) {
-    reports.appendRow(['Report ID','Submitted At','Paper ID','Section','Department / Programme','Course','Semester','Subject','Exam Year','Issue','Details','Student Name','Contact','Scribhana Student ID','Status']);
+    reports.appendRow(['Report ID','Submitted At','Paper ID','Section','Department / Programme','Course','Semester','Subject','Exam Year','Issue','Details','Student Name','Contact','Reference','Status']);
     reports.setFrozenRows(1);
     reports.getRange(1,1,1,15).setFontWeight('bold');
   }
@@ -968,14 +968,14 @@ function saveResourceReport_(data) {
   const reportId='RSR-'+Utilities.getUuid().replace(/-/g,'').slice(0,10).toUpperCase();
   reports.appendRow([reportId,new Date(),resourceId,resource[2],resource[4],resource[5],resource[6],resource[7],resource[8],issue,sheetSafe_(clean(data.details,1200)),sheetSafe_(name),sheetSafe_(contact),studentId,'Received']);
   try{MailApp.sendEmail({to:NOTIFY_EMAIL,subject:'Scribhana resource report · '+reportId,body:['A study resource problem was reported on Scribhana.','','Report ID: '+reportId,'Student: '+name,'Contact: '+contact,'Resource: '+resource[2],'Type: '+resource[4],'Department / Course: '+[resource[5],resource[6]].filter(Boolean).join(' · '),'Semester: '+resource[7],'Subject: '+resource[8],'Issue: '+issue,'Details: '+clean(data.details,1200)].join('\n')});}catch(err){}
-  const response={ok:true,reportId,studentId};rememberSubmissionRequest_(requestId,response);return response;
+  const response={ok:true,reportId};rememberSubmissionRequest_(requestId,response);return response;
 }
 
 function adminListResourceReports(token) {
   requireAdmin_(token);
   const sheet=getResourceLibrary_().reports,values=sheet.getDataRange().getValues();
   if(values.length<2)return [];
-  return values.slice(1).map(row=>({reportId:String(row[0]||''),submittedAt:row[1] instanceof Date?row[1].toISOString():String(row[1]||''),resourceId:String(row[2]||''),title:String(row[3]||''),type:String(row[4]||''),department:String(row[5]||''),course:String(row[6]||''),semester:String(row[7]||''),subject:String(row[8]||''),issue:String(row[9]||''),details:String(row[10]||''),name:String(row[11]||''),contact:String(row[12]||''),studentId:String(row[13]||''),status:String(row[14]||'Received')})).reverse();
+  return values.slice(1).map(row=>({reportId:String(row[0]||''),submittedAt:row[1] instanceof Date?row[1].toISOString():String(row[1]||''),resourceId:String(row[2]||''),title:String(row[3]||''),type:String(row[4]||''),department:String(row[5]||''),course:String(row[6]||''),semester:String(row[7]||''),subject:String(row[8]||''),issue:String(row[9]||''),details:String(row[10]||''),name:String(row[11]||''),contact:String(row[12]||''),status:String(row[14]||'Received')})).reverse();
 }
 
 
