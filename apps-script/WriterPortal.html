@@ -62,6 +62,7 @@
     <section id="welcomePanel" class="panel hidden">
       <h1>Welcome to Scribhana<span id="writerName"></span></h1>
       <p>Your writer account is active and your password is up to date.</p>
+      <p><strong>Writer ID:</strong> <span id="writerId"></span></p>
       <p>You'll be able to use this account for Scribhana writer work when your workspace tools are made available.</p>
       <button id="logoutButton" type="button">Sign out</button>
     </section>
@@ -78,7 +79,7 @@
         event.preventDefault();el('loginButton').disabled=true;message('loginMessage','');
         try{
           var result=await run('writerLogin',el('email').value,el('password').value);
-          token=result.token;el('password').value='';
+          token=result.token;el('password').value='';el('writerId').textContent=result.writerId||'—';
           if(result.mustChangePassword)show('changePanel');
           else{el('writerName').textContent=result.name?' · '+result.name:'';show('welcomePanel');}
         }catch(error){message('loginMessage',error.message||String(error));}
@@ -93,7 +94,6 @@
         try{
           await run('writerChangePassword',token,next);
           el('newPassword').value='';el('confirmPassword').value='';
-          el('writerName').textContent='';
           show('welcomePanel');message('changeMessage','Password changed successfully.',true);
         }catch(error){message('changeMessage',error.message||String(error));}
         finally{el('changeButton').disabled=false;}
