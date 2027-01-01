@@ -13,7 +13,7 @@ function doGet(e) {
   if (params.api === 'pyqs') return publicPyqFeed_(e);
   if (params.api === 'resources') return publicResourceFeed_(e);
   if (params.view === 'writer') return HtmlService.createHtmlOutputFromFile('WriterPortal').setTitle('Writer Sign In | Scribhana');
-  const tabs = {'admin': 'admin', 'pyq-admin': 'pyq', 'resources-admin': 'resources-admin'};
+  const tabs = {'admin': 'admin', 'pyq-admin': 'pyq', 'resources-admin': 'resources'};
   if (Object.prototype.hasOwnProperty.call(tabs, params.view)) {
     const page = HtmlService.createTemplateFromFile('Workspace');
     page.tab = tabs[params.view];
