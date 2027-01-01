@@ -20,6 +20,7 @@ function doGet(e) {
     return HtmlService.createHtmlOutputFromFile('ResourceAdmin')
       .setTitle('Scribhana Resource Manager');
   }
+  if (params.view === 'writer') return HtmlService.createHtmlOutputFromFile('WriterPortal').setTitle('Scribhana Writer Portal');
   if (params.view === 'admin') {
     return HtmlService.createHtmlOutputFromFile('Admin')
       .setTitle('Scribhana Admin');
@@ -1086,4 +1087,162 @@ function publicPyqFeed_(e) {
   const catalog=r.nep.getDataRange().getDisplayValues().slice(1).filter(x=>x[0]).map(x=>({id:x[0],session:x[1],category:x[2],program:x[3],stream:x[4],semester:x[5],code:x[6],title:x[7],prerequisite:x[8],subjectType:x[9],component:x[10],maxIA:x[11],maxUE:x[12],total:x[13],credit:x[14]}));
   const body=callback+'('+JSON.stringify({papers:out,nepSubjects:catalog})+');';
   return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JAVASCRIPT);
+}
+
+
+/* ===================== WRITER PORTAL ===================== */
+function writerSheet_(){
+  const ss=SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty(SHEET_PROPERTY));
+  let sh=ss.getSheetByName('Writers');
+  const headers=['Writer ID','Application ID','Name','Email','Role','Salt','Password Hash','Must Change Password','Active','Available','Created At','Last Login'];
+  if(!sh){sh=ss.insertSheet('Writers');sh.appendRow(headers);sh.setFrozenRows(1);}
+  return sh;
+}
+function writerOrdersSheet_(){
+  const ss=SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty(SHEET_PROPERTY));
+  let sh=ss.getSheetByName('Writer Orders');
+  if(!sh){sh=ss.insertSheet('Writer Orders');sh.appendRow(['Order ID','Notified At','Assigned Writer ID','Assigned At','Work File URL','Work File Name','Work Submitted At','Admin Status']);sh.setFrozenRows(1);}
+  return sh;
+}
+function writerPasswordHash_(salt,password){
+  let bytes=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,salt+'|'+password);
+  for(let i=0;i<12000;i++) bytes=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,bytes);
+  return Utilities.base64EncodeWebSafe(bytes);
+}
+function writerPortalPageMarker_(){}
+function writerLogin(id,password){
+  const cache=CacheService.getScriptCache(),failKey='writer_fail_'+String(id||'').toUpperCase();
+  const lock=LockService.getScriptLock();lock.waitLock(15000);
+  try{
+    const failures=Number(cache.get(failKey)||0);
+    if(failures>=8)throw new Error('Too many attempts. Try again in 15 minutes.');
+    const sh=writerSheet_(),rows=sh.getDataRange().getDisplayValues(),row=rows.find((r,i)=>i>0&&r[0]===String(id||'').trim().toUpperCase());
+    if(!row||row[8]!=='TRUE'||writerPasswordHash_(row[5],String(password||''))!==row[6]){
+      cache.put(failKey,String(failures+1),900);throw new Error('Invalid Writer ID or password.');
+    }
+    cache.remove(failKey);
+    const token=Utilities.getUuid()+Utilities.getUuid();
+    cache.put('scribhana_writer_'+token,row[0],21600);
+    const idx=rows.indexOf(row)+1;sh.getRange(idx,12).setValue(new Date());
+    return {token,writerId:row[0],name:row[2],mustChangePassword:row[7]==='TRUE'};
+  }finally{lock.releaseLock();}
+}
+function requireWriter_(token){
+  const id=token?CacheService.getScriptCache().get('scribhana_writer_'+token):'';
+  if(!id)throw new Error('Your Writer Portal session has expired. Please log in again.');
+  const sh=writerSheet_(),rows=sh.getDataRange().getDisplayValues(),row=rows.find((r,i)=>i>0&&r[0]===id);
+  if(!row||row[8]!=='TRUE')throw new Error('This writer account is inactive.');
+  return {id,row,sh,rowNumber:rows.indexOf(row)+1};
+}
+function writerLogout(token){if(token)CacheService.getScriptCache().remove('scribhana_writer_'+token);return {ok:true};}
+function writerChangePassword(token,oldPassword,newPassword){
+  const w=requireWriter_(token),r=w.row;
+  if(writerPasswordHash_(r[5],String(oldPassword||''))!==r[6])throw new Error('Current password is incorrect.');
+  const p=String(newPassword||'');if(p.length<10||p.length>100||!/[A-Za-z]/.test(p)||!/[0-9]/.test(p))throw new Error('Use at least 10 characters, including a letter and a number.');
+  const salt=Utilities.getUuid()+Utilities.getUuid();
+  w.sh.getRange(w.rowNumber,6,1,3).setValues([[salt,writerPasswordHash_(salt,p),false]]);
+  return {ok:true};
+}
+function adminReviewWriterApplication(token,applicationId,status){
+  requireAdmin_(token);if(!['Approved','Rejected'].includes(status))throw new Error('Choose Approved or Rejected.');
+  const sh=getSubmissionsSheet_(),v=sh.getDataRange().getValues();
+  for(let i=1;i<v.length;i++)if(String(v[i][0])===String(applicationId)&&String(v[i][2])==='writer'){
+    sh.getRange(i+1,13).setValue(status);return {ok:true,status};
+  }
+  throw new Error('Writer application not found.');
+}
+function adminCreateWriterAccount(token,applicationId,email){
+  requireAdmin_(token);
+  const address=String(email||'').trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(address))throw new Error('Enter a valid writer email address.');
+  const lock=LockService.getScriptLock();lock.waitLock(20000);
+  try{
+    const sub=getSubmissionsSheet_(),v=sub.getDataRange().getValues();let app=null;
+    for(let i=1;i<v.length;i++)if(String(v[i][0])===String(applicationId)&&String(v[i][2])==='writer'){app={row:i+1,data:v[i]};break;}
+    if(!app)throw new Error('Writer application not found.');
+    if(String(app.data[12])!=='Approved')throw new Error('Approve the application before creating an account.');
+    const sh=writerSheet_(),rows=sh.getDataRange().getDisplayValues();
+    if(rows.slice(1).some(r=>r[1]===String(applicationId)))throw new Error('An account already exists for this application.');
+    if(rows.slice(1).some(r=>String(r[3]).toLowerCase()===address))throw new Error('That email already belongs to a writer account.');
+    let max=0;rows.slice(1).forEach(r=>{const m=String(r[0]).match(/^SCR-WR-(\d+)$/);if(m)max=Math.max(max,Number(m[1]));});
+    const id='SCR-WR-'+String(max+1).padStart(4,'0');
+    const temp=Utilities.getUuid().replace(/-/g,'').slice(0,12)+'A7';
+    const salt=Utilities.getUuid()+Utilities.getUuid();
+    sh.appendRow([id,String(applicationId),String(app.data[3]),address,String(app.data[6]),salt,writerPasswordHash_(salt,temp),true,true,true,new Date(),'']);
+    return {ok:true,writerId:id,email:address,temporaryPassword:temp};
+  }finally{lock.releaseLock();}
+}
+function adminListWriters(token){
+  requireAdmin_(token);return writerSheet_().getDataRange().getDisplayValues().slice(1).map(r=>({writerId:r[0],name:r[2],email:r[3],role:r[4],active:r[8]==='TRUE',available:r[9]==='TRUE',createdAt:r[10]}));
+}
+function adminSetWriterState(token,writerId,active,available){
+  requireAdmin_(token);const sh=writerSheet_(),v=sh.getDataRange().getDisplayValues();
+  for(let i=1;i<v.length;i++)if(v[i][0]===writerId){sh.getRange(i+1,9,1,2).setValues([[!!active,!!available]]);return {ok:true};}
+  throw new Error('Writer account not found.');
+}
+function writerSetAvailability(token,available){
+  const w=requireWriter_(token);w.sh.getRange(w.rowNumber,10).setValue(!!available);return {ok:true,available:!!available};
+}
+function adminNotifyWriters(token,orderId){
+  requireAdmin_(token);const lock=LockService.getScriptLock();lock.waitLock(20000);
+  try{
+    const orders=getSubmissionsSheet_().getDataRange().getValues(),order=orders.find((r,i)=>i>0&&String(r[0])===String(orderId)&&String(r[2])==='order');
+    if(!order)throw new Error('Order not found.');
+    const os=writerOrdersSheet_(),ov=os.getDataRange().getDisplayValues(),existing=ov.find((r,i)=>i>0&&r[0]===String(orderId));
+    if(existing&&existing[1])throw new Error('This order has already been sent to available writers.');
+    const ws=writerSheet_().getDataRange().getDisplayValues().slice(1).filter(r=>r[8]==='TRUE'&&r[9]==='TRUE'&&r[3]);
+    if(!ws.length)throw new Error('There are no active, available writers to notify.');
+    const url=ScriptApp.getService().getUrl()+'?view=writer';
+    const subject='Scribhana: a new order opportunity is available';
+    const body='A new order opportunity is available in the Scribhana Writer Portal.\n\nSign in to review the requirements, deadline and order details. The order is assigned to the first eligible writer who accepts it.\n\n'+url+'\n\nPlease do not reply to this automated message.';
+    let sent=0;ws.forEach(w=>{try{MailApp.sendEmail({to:w[3],subject,body});sent++;}catch(e){}});
+    if(!sent)throw new Error('Email could not be delivered to any available writer.');
+    if(existing){const n=ov.indexOf(existing)+1;os.getRange(n,2).setValue(new Date());}
+    else os.appendRow([String(orderId),new Date(),'','','','','','Notified']);
+    return {ok:true,sent};
+  }finally{lock.releaseLock();}
+}
+function writerListAvailableOrders(token){
+  const w=requireWriter_(token);if(w.row[7]==='TRUE')return {mustChangePassword:true,items:[]};
+  const rows=getSubmissionsSheet_().getDataRange().getValues(),meta=writerOrdersSheet_().getDataRange().getDisplayValues();
+  const assigned=new Map(meta.slice(1).map(r=>[r[0],r[2]]));
+  return {mustChangePassword:false,available:w.row[9]==='TRUE',items:rows.slice(1).filter(r=>String(r[2])==='order'&&['Pending','Notified'].includes(String(r[12]))&&meta.slice(1).some(m=>m[0]===String(r[0]))&&!assigned.get(String(r[0]))).map(r=>({id:String(r[0]),workType:String(r[6]),subject:String(r[7]),deadline:String(r[8]),requirements:String(r[9]),submittedAt:r[1] instanceof Date?r[1].toISOString():String(r[1])}))};
+}
+function writerClaimOrder(token,orderId){
+  const w=requireWriter_(token);if(w.row[7]==='TRUE')throw new Error('Change your temporary password before accepting orders.');
+  if(w.row[9]!=='TRUE')throw new Error('Set your availability to Available before accepting an order.');
+  const lock=LockService.getScriptLock();lock.waitLock(20000);
+  try{
+    const os=writerOrdersSheet_(),v=os.getDataRange().getDisplayValues();let n=-1;
+    for(let i=1;i<v.length;i++)if(v[i][0]===String(orderId)){n=i+1;break;}
+    if(n<0)throw new Error('This order is no longer available.');
+    if(v[n-1][2])throw new Error('Another writer has already accepted this order.');
+    os.getRange(n,3,1,2).setValues([[w.id,new Date()]]);
+    return {ok:true};
+  }finally{lock.releaseLock();}
+}
+function writerSubmitWork(token,orderId,file){
+  const w=requireWriter_(token);if(w.row[7]==='TRUE')throw new Error('Change your temporary password first.');
+  if(!file||!file.data)throw new Error('Choose your completed work file.');
+  const name=safeFileName_(clean(file.name,100)||'completed-work',100),ext=name.includes('.')?name.split('.').pop().toLowerCase():'';
+  if(!['pdf','doc','docx','ppt','pptx','png','jpg','jpeg'].includes(ext))throw new Error('Unsupported file type.');
+  const encoded=String(file.data);if(encoded.length>Math.ceil(10*1024*1024*4/3)+8)throw new Error('File exceeds 10 MB.');
+  const bytes=Utilities.base64Decode(encoded);if(!bytes.length||bytes.length>10*1024*1024||!validFileSignature_(bytes,ext))throw new Error('File type or size is invalid.');
+  const lock=LockService.getScriptLock();lock.waitLock(20000);
+  try{
+    const os=writerOrdersSheet_(),v=os.getDataRange().getDisplayValues();let n=-1;
+    for(let i=1;i<v.length;i++)if(v[i][0]===String(orderId)){n=i+1;break;}
+    if(n<0||v[n-1][2]!==w.id)throw new Error('This order is not assigned to your account.');
+    if(v[n-1][6])throw new Error('Work has already been submitted for this order.');
+    const root=getOrCreateFolder(ROOT_FOLDER_NAME),folder=getOrCreateChildFolder(root,'Completed Writer Work');lockDownFolder_(folder);
+    const mime={pdf:'application/pdf',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',ppt:'application/vnd.ms-powerpoint',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg'}[ext];
+    const f=folder.createFile(Utilities.newBlob(bytes,mime,name));lockDownFile_(f);
+    os.getRange(n,5,1,3).setValues([[f.getUrl(),f.getName(),new Date()]]);
+    const admin=PropertiesService.getScriptProperties().getProperty(ADMIN_PASSWORD_PROPERTY);
+    MailApp.sendEmail({to:NOTIFY_EMAIL,subject:'Scribhana: writer submitted completed work',body:'Writer '+w.id+' submitted work for order '+orderId+'. Review it in the Admin Dashboard.'});
+    return {ok:true};
+  }finally{lock.releaseLock();}
+}
+function adminGetWriterAssignments(token){
+  requireAdmin_(token);return writerOrdersSheet_().getDataRange().getDisplayValues().slice(1).map(r=>({orderId:r[0],notifiedAt:r[1],writerId:r[2],assignedAt:r[3],fileUrl:r[4],fileName:r[5],submittedAt:r[6],status:r[7]}));
 }
