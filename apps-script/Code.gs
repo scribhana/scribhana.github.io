@@ -1207,7 +1207,7 @@ function writerListAvailableOrders(token){
   const w=requireWriter_(token);if(w.row[7]==='TRUE')return {mustChangePassword:true,items:[]};
   const rows=getSubmissionsSheet_().getDataRange().getValues(),meta=writerOrdersSheet_().getDataRange().getDisplayValues();
   const assigned=new Map(meta.slice(1).map(r=>[r[0],r[2]]));
-  return {mustChangePassword:false,available:w.row[9]==='TRUE',items:rows.slice(1).filter(r=>String(r[2])==='order'&&['Pending','Notified'].includes(String(r[12]))&&meta.slice(1).some(m=>m[0]===String(r[0]))&&!assigned.get(String(r[0]))).map(r=>({id:String(r[0]),workType:String(r[6]),subject:String(r[7]),deadline:String(r[8]),requirements:String(r[9]),paymentOffer:String((meta.slice(1).find(m=>m[0]===String(r[0]))||[])[8]||''),submittedAt:r[1] instanceof Date?r[1].toISOString():String(r[1])}))};
+  return {mustChangePassword:false,available:w.row[9]==='TRUE',items:rows.slice(1).filter(r=>w.row[9]==='TRUE'&&String(r[2])==='order'&&['Pending','Notified'].includes(String(r[12]))&&meta.slice(1).some(m=>m[0]===String(r[0]))&&!assigned.get(String(r[0]))).map(r=>({id:String(r[0]),workType:String(r[6]),subject:String(r[7]),deadline:String(r[8]),requirements:String(r[9]),paymentOffer:String((meta.slice(1).find(m=>m[0]===String(r[0]))||[])[8]||''),submittedAt:r[1] instanceof Date?r[1].toISOString():String(r[1])}))};
 }
 function writerClaimOrder(token,orderId){
   const w=requireWriter_(token);if(w.row[7]==='TRUE')throw new Error('Change your temporary password before accepting orders.');
