@@ -167,7 +167,7 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
     e.preventDefault(); byId('loginButton').disabled=true; byId('loginError').textContent='';
     try{
       const result=await call('adminLogin',byId('password').value);
-      token=result.token; byId('password').value='';
+      token=result.token; localStorage.setItem('scribhana_admin_session_v1',token); byId('password').value='';
       byId('login').classList.add('hidden'); byId('dashboard').classList.remove('hidden');
       await load();
     }catch(err){showError('loginError',err);}
@@ -273,7 +273,7 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
 
   async function logout(){
     const current=token;
-    token='';
+    token=''; localStorage.removeItem('scribhana_admin_session_v1');
     try{if(current)await call('adminLogout',current);}catch(err){}
     byId('dashboard').classList.add('hidden');
     byId('login').classList.remove('hidden');
@@ -324,6 +324,7 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
   byId('studentSearch').addEventListener('keydown',e=>{if(e.key==='Enter')searchStudents();});
 
   byId('refresh').addEventListener('click',load);byId('refreshPdfReports').addEventListener('click',loadPdfReports);byId('refreshResourceReports').addEventListener('click',loadResourceReports);byId('logout').addEventListener('click',logout);
+  (async()=>{const saved=localStorage.getItem('scribhana_admin_session_v1');if(!saved)return;token=saved;try{await call('adminListSubmissions',token);byId('login').classList.add('hidden');byId('dashboard').classList.remove('hidden');await load();}catch(err){localStorage.removeItem('scribhana_admin_session_v1');token='';}})();
 })();
 </script>
 </body>
