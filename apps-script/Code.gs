@@ -519,14 +519,21 @@ function getOrCreateStudent_(name, contact) {
   }
 }
 
-function adminSearchStudents(token, query) {
+function adminSearchStudents(token, query, offset, contactType, sort) {
   requireAdmin_(token);
   const q = String(query || '').trim().toLowerCase();
-  if (!q) return [];
   const sheet = getStudentDirectorySheet_();
   const rows = sheet.getDataRange().getDisplayValues().slice(1);
-  return rows.filter(r => [r[0],r[2],r[3]].some(v => String(v).toLowerCase().includes(q)))
-    .slice(0,30).map(r => ({studentId:r[0],createdAt:r[1],name:r[2],contact:r[3]}));
+  const matches = rows.filter(r => {
+    const contact = String(r[3] || '');
+    const kind = contact.includes('@') ? 'email' : 'phone';
+    return (!q || [r[0],r[2],r[3]].some(v => String(v).toLowerCase().includes(q))) &&
+      (!contactType || contactType === 'all' || kind === contactType);
+  });
+  if (sort === 'name') matches.sort((a,b) => String(a[2]).localeCompare(String(b[2])));
+  else matches.reverse();
+  const start = Math.max(0, Math.floor(Number(offset) || 0));
+  return matches.slice(start,start+30).map(r => ({studentId:r[0],createdAt:r[1],name:r[2],contact:r[3]}));
 }
 
 function adminGetStudentProfile(token, studentId) {
