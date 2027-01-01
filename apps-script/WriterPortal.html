@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Writer Sign In | Scribhana</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root{--paper:#F5F0E6;--cream:#FBF8F1;--ink:#242321;--muted:#776B5D;--line:#DED3C1;--bronze:#A87945}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:var(--paper);color:var(--ink);font:15px/1.6 'DM Sans',sans-serif;display:grid;place-items:center;padding:24px}
+    .shell{width:min(100%,470px)}
+    .brand{font:600 38px/1 'Cormorant Garamond',serif;text-align:center;margin:0 0 8px}
+    .tag{text-align:center;color:var(--muted);font-size:11px;letter-spacing:.2em;margin:0 0 28px}
+    .panel{background:var(--cream);border:1px solid var(--line);padding:clamp(22px,5vw,34px);box-shadow:0 12px 40px #3928150b}
+    h1{font:600 30px/1.15 'Cormorant Garamond',serif;margin:0 0 8px}
+    p{margin:0 0 18px;color:var(--muted)}
+    label{display:block;font-size:13px;font-weight:600;margin:16px 0 7px}
+    input{display:block;width:100%;padding:13px 14px;border:1px solid #CFC1AD;border-radius:3px;background:#FFFCF6;color:var(--ink);font:15px 'DM Sans',sans-serif}
+    input:focus{outline:2px solid #A8794580;border-color:var(--bronze)}
+    button{width:100%;margin-top:20px;padding:13px 16px;border:0;border-radius:3px;background:var(--ink);color:white;font:600 14px 'DM Sans',sans-serif;cursor:pointer}
+    button:disabled{opacity:.55;cursor:wait}
+    .message{min-height:24px;margin:14px 0 0;color:#8c3029;font-size:13px}
+    .success{color:#386b4a}
+    .hidden{display:none!important}
+    .hint{font-size:12px;margin:8px 0 0}
+    .footer{text-align:center;color:var(--muted);font-size:12px;margin:20px 0 0}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <div class="brand">Scribhana</div>
+    <div class="tag">WORDS INTO WORK.</div>
+    <section id="loginPanel" class="panel">
+      <h1>Writer sign in</h1>
+      <p>Sign in using the email address and initial password provided by Scribhana.</p>
+      <form id="loginForm">
+        <label for="email">Email address</label>
+        <input id="email" type="email" autocomplete="username" required>
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" required>
+        <button id="loginButton" type="submit">Sign in</button>
+      </form>
+      <div id="loginMessage" class="message" role="alert" aria-live="polite"></div>
+    </section>
+    <section id="changePanel" class="panel hidden">
+      <h1>Set your new password</h1>
+      <p>This is your first sign-in. For your security, you must replace the initial password before continuing.</p>
+      <form id="changeForm">
+        <label for="newPassword">New password</label>
+        <input id="newPassword" type="password" autocomplete="new-password" minlength="10" maxlength="128" required>
+        <p class="hint">Use at least 10 characters. Do not reuse your initial password.</p>
+        <label for="confirmPassword">Confirm new password</label>
+        <input id="confirmPassword" type="password" autocomplete="new-password" minlength="10" maxlength="128" required>
+        <button id="changeButton" type="submit">Change password</button>
+      </form>
+      <div id="changeMessage" class="message" role="alert" aria-live="polite"></div>
+    </section>
+    <section id="welcomePanel" class="panel hidden">
+      <h1>Welcome to Scribhana<span id="writerName"></span></h1>
+      <p>Your writer account is active and your password is up to date.</p>
+      <p>You'll be able to use this account for Scribhana writer work when your workspace tools are made available.</p>
+      <button id="logoutButton" type="button">Sign out</button>
+    </section>
+    <div class="footer">Private writer access · Scribhana</div>
+  </main>
+  <script>
+    (function(){
+      var token='';
+      var el=function(id){return document.getElementById(id);};
+      function show(id){['loginPanel','changePanel','welcomePanel'].forEach(function(k){el(k).classList.toggle('hidden',k!==id);});}
+      function message(id,value,ok){el(id).textContent=value||'';el(id).classList.toggle('success',!!ok);}
+      function run(name){var args=[].slice.call(arguments,1);return new Promise(function(resolve,reject){var runner=google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);runner[name].apply(runner,args);});}
+      el('loginForm').addEventListener('submit',async function(event){
+        event.preventDefault();el('loginButton').disabled=true;message('loginMessage','');
+        try{
+          var result=await run('writerLogin',el('email').value,el('password').value);
+          token=result.token;el('password').value='';
+          if(result.mustChangePassword)show('changePanel');
+          else{el('writerName').textContent=result.name?' · '+result.name:'';show('welcomePanel');}
+        }catch(error){message('loginMessage',error.message||String(error));}
+        finally{el('loginButton').disabled=false;}
+      });
+      el('changeForm').addEventListener('submit',async function(event){
+        event.preventDefault();message('changeMessage','');
+        var next=el('newPassword').value,confirm=el('confirmPassword').value;
+        if(next!==confirm){message('changeMessage','The passwords do not match.');return;}
+        if(next.length<10){message('changeMessage','Use at least 10 characters.');return;}
+        el('changeButton').disabled=true;
+        try{
+          await run('writerChangePassword',token,next);
+          el('newPassword').value='';el('confirmPassword').value='';
+          el('writerName').textContent='';
+          show('welcomePanel');message('changeMessage','Password changed successfully.',true);
+        }catch(error){message('changeMessage',error.message||String(error));}
+        finally{el('changeButton').disabled=false;}
+      });
+      el('logoutButton').addEventListener('click',async function(){
+        try{if(token)await run('writerLogout',token);}catch(error){}
+        token='';el('email').value='';el('password').value='';show('loginPanel');
+      });
+    })();
+  </script>
+</body>
+</html>
