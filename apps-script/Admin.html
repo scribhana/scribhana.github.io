@@ -204,14 +204,25 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
         else fileCell.textContent='—';
         addCell(tr,fileCell);
         const select=document.createElement('select');select.className='status';
-        ['Pending','Completed'].forEach(value=>{const option=textNode('option',value);option.value=value;select.appendChild(option);});
-        select.value=item.status==='Completed'?'Completed':'Pending';
+        if(item.type==='writer'){select.disabled=true;select.appendChild(textNode('option',item.status));}
+        else {['Pending','Completed'].forEach(value=>{const option=textNode('option',value);option.value=value;select.appendChild(option);});select.value=item.status==='Completed'?'Completed':'Pending';}
         select.addEventListener('change',async()=>{
           select.disabled=true;byId('message').textContent='Saving status…';
           try{await call('adminUpdateStatus',token,item.id,select.value);byId('message').textContent='Status saved.';await load();}
           catch(err){showError('message',err);select.disabled=false;}
         });
-        addCell(tr,select);const actions=document.createElement('div');const del=document.createElement('button');del.type='button';del.textContent='Delete';del.style.background='#9b3434';del.addEventListener('click',async()=>{if(!confirm('Delete this submission record? Any associated uploaded file will be moved to Google Drive Trash.'))return;del.disabled=true;try{await call('adminDeleteSubmission',token,item.id);byId('message').textContent='Submission deleted.';await load();}catch(err){showError('message',err);del.disabled=false;}});actions.appendChild(del);addCell(tr,actions);byId('rows').appendChild(tr);
+        addCell(tr,select);const actions=document.createElement('div');
+        if(item.type==='writer'){
+          if(item.status==='Pending'){
+            const approve=document.createElement('button');approve.type='button';approve.textContent='Approve';approve.addEventListener('click',async()=>{approve.disabled=true;try{await call('adminReviewWriterApplication',token,item.id,'Approved');await load();}catch(e){showError('message',e);approve.disabled=false;}});actions.appendChild(approve);
+            const reject=document.createElement('button');reject.type='button';reject.textContent='Reject';reject.style.background='#9b3434';reject.addEventListener('click',async()=>{if(!confirm('Reject this writer application?'))return;reject.disabled=true;try{await call('adminReviewWriterApplication',token,item.id,'Rejected');await load();}catch(e){showError('message',e);reject.disabled=false;}});actions.appendChild(reject);
+          } else if(item.status==='Approved'){
+            const create=document.createElement('button');create.type='button';create.textContent='Create writer login';create.addEventListener('click',async()=>{const email=prompt('Enter the writer’s email address for portal login:');if(!email)return;create.disabled=true;try{const r=await call('adminCreateWriterAccount',token,item.id,email);alert('Writer account created.\nWriter ID: '+r.writerId+'\nTemporary password: '+r.temporaryPassword+'\n\nCopy these details now and share them privately. The password is shown only once.');await load();}catch(e){showError('message',e);create.disabled=false;}});actions.appendChild(create);
+          }
+        } else if(item.type==='order'&&item.status!=='Completed'){
+          const notify=document.createElement('button');notify.type='button';notify.textContent='Notify available writers';notify.addEventListener('click',async()=>{notify.disabled=true;try{const r=await call('adminNotifyWriters',token,item.id);byId('message').textContent='Opportunity emailed to '+r.sent+' available writer(s).';notify.textContent='Notified';}catch(e){showError('message',e);notify.disabled=false;}});actions.appendChild(notify);
+        }
+        const del=document.createElement('button');del.type='button';del.textContent='Delete';del.style.background='#9b3434';del.addEventListener('click',async()=>{if(!confirm('Delete this submission record? Any associated uploaded file will be moved to Google Drive Trash.'))return;del.disabled=true;try{await call('adminDeleteSubmission',token,item.id);byId('message').textContent='Submission deleted.';await load();}catch(err){showError('message',err);del.disabled=false;}});actions.appendChild(del);addCell(tr,actions);byId('rows').appendChild(tr);
       });
       byId('total').textContent=items.length;byId('pending').textContent=pending;byId('completed').textContent=completed;
       byId('empty').classList.toggle('hidden',items.length!==0);
