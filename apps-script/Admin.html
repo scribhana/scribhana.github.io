@@ -194,11 +194,15 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
   });
   byId('loginForm').addEventListener('submit', async e=>{
     e.preventDefault(); byId('loginButton').disabled=true; byId('loginError').textContent='';
+    const loginStarted=performance.now();
     try{
       const result=await call('adminLogin',byId('password').value);
+      const loginMs=performance.now()-loginStarted;
       token=result.token; byId('password').value='';
       byId('login').classList.add('hidden'); byId('dashboard').classList.remove('hidden');
-      await load();
+      console.info('[Scribhana admin] Authentication request completed in '+(loginMs/1000).toFixed(2)+'s.');
+      byId('message').textContent='Signed in. Loading dashboard…';
+      load();
     }catch(err){showError('loginError',err);}
     finally{byId('loginButton').disabled=false;}
   });
@@ -245,8 +249,9 @@ body{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-fam
       byId('total').textContent=items.length;byId('pending').textContent=pending;byId('completed').textContent=completed;
       byId('empty').classList.toggle('hidden',items.length!==0);
       byId('message').textContent=items.length?'Showing latest submissions first.':'';
-      await loadPdfReports();
-      await loadResourceReports();
+      const reportsStarted=performance.now();
+      await Promise.all([loadPdfReports(),loadResourceReports()]);
+      console.info('[Scribhana admin] Dashboard data loaded in '+((performance.now()-reportsStarted)/1000).toFixed(2)+'s after submissions.');
     }catch(err){showError('message',err);if((err.message||'').includes('session'))logout();}
   }
 
