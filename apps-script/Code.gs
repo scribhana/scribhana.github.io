@@ -410,27 +410,30 @@ function getSubmissionsSheet_() {
 }
 
 // Password hashing and session controls shared by admin and writer authentication.
-const SECURITY_PBKDF2_ITERATIONS_ = 60000;
+const SECURITY_PBKDF2_ITERATIONS_ = 10000;
 const ADMIN_PASSWORD_HASH_PROPERTY_ = 'SCRIBHANA_ADMIN_PASSWORD_HASH';
 const ADMIN_PASSWORD_SALT_PROPERTY_ = 'SCRIBHANA_ADMIN_PASSWORD_SALT';
 const ADMIN_SESSION_VERSION_PROPERTY_ = 'SCRIBHANA_ADMIN_SESSION_VERSION';
 const AUTH_SESSION_TTL_SECONDS_ = 7200;
 
-function securityPbkdf2Hash_(password, salt) {
+function securityPbkdf2Hash_(password, salt, iterations) {
+  const rounds = Number(iterations || SECURITY_PBKDF2_ITERATIONS_);
+  if (!Number.isInteger(rounds) || rounds < 10000 || rounds > 600000) throw new Error('Unsupported password hash work factor.');
   const key = Utilities.newBlob(String(password)).getBytes();
   const block = Utilities.newBlob(String(salt)).getBytes().concat([0,0,0,1]);
   let u = Utilities.computeHmacSha256Signature(block,key);
   const derived = u.slice();
-  for (let i=1;i<SECURITY_PBKDF2_ITERATIONS_;i++) {
+  for (let i=1;i<rounds;i++) {
     u = Utilities.computeHmacSha256Signature(u,key);
     for (let j=0;j<derived.length;j++) derived[j] = derived[j] ^ u[j];
   }
-  return 'pbkdf2-sha256$' + SECURITY_PBKDF2_ITERATIONS_ + '$' + Utilities.base64Encode(derived);
+  return 'pbkdf2-sha256' + String.fromCharCode(36) + rounds + String.fromCharCode(36) + Utilities.base64Encode(derived);
 }
 function securityVerifyPassword_(password,salt,storedHash) {
-  const parts=String(storedHash||'').split('$');
-  if(parts.length!==3||parts[0]!=='pbkdf2-sha256'||Number(parts[1])!==SECURITY_PBKDF2_ITERATIONS_)return false;
-  const actual=securityPbkdf2Hash_(password,salt).split('$')[2],expected=parts[2];
+  const parts=String(storedHash||'').split(String.fromCharCode(36));
+  const rounds=Number(parts[1]);
+  if(parts.length!==3||parts[0]!=='pbkdf2-sha256'||!Number.isInteger(rounds)||rounds<10000||rounds>600000)return false;
+  const actual=securityPbkdf2Hash_(password,salt,rounds).split(String.fromCharCode(36))[2],expected=parts[2];
   if(actual.length!==expected.length)return false;
   let mismatch=0;for(let i=0;i<actual.length;i++)mismatch|=actual.charCodeAt(i)^expected.charCodeAt(i);
   return mismatch===0;
@@ -444,7 +447,17 @@ function adminSessionVersion_() {
 function adminPasswordMatches_(password) {
   const props=PropertiesService.getScriptProperties();
   const hash=props.getProperty(ADMIN_PASSWORD_HASH_PROPERTY_),salt=props.getProperty(ADMIN_PASSWORD_SALT_PROPERTY_);
-  if(hash&&salt)return securityVerifyPassword_(password,salt,hash);
+  if(hash&&salt){
+    const valid=securityVerifyPassword_(password,salt,hash);
+    const storedRounds=Number(String(hash).split(String.fromCharCode(36))[1]);
+    if(valid&&storedRounds>SECURITY_PBKDF2_ITERATIONS_){
+      const newSalt=Utilities.getUuid()+Utilities.getUuid(),values={};
+      values[ADMIN_PASSWORD_SALT_PROPERTY_]=newSalt;
+      values[ADMIN_PASSWORD_HASH_PROPERTY_]=securityPbkdf2Hash_(password,newSalt);
+      props.setProperties(values);
+    }
+    return valid;
+  }
   const legacy=props.getProperty(ADMIN_PASSWORD_PROPERTY);
   if(!legacy||String(password||'')!==legacy)return false;
   const newSalt=Utilities.getUuid()+Utilities.getUuid(),values={};
