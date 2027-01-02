@@ -30,14 +30,14 @@
  .hs-nav a i{font-size:15px}
  }
 #workspace main.area{margin-left:252px}
-#login{max-width:420px;margin:12vh auto;padding:28px;background:#FBF8F1;border:1px solid #DED3C1;border-radius:10px}
+#login{max-width:420px;margin:12vh auto;padding:32px;background:#FBF8F1;border:1px solid #DED3C1;border-radius:12px;box-shadow:0 18px 55px #24232112}#login h2{margin:0 0 8px;font:600 30px "Cormorant Garamond",Georgia,serif}#loginMsg{color:#9b3434;min-height:1.4em;margin:10px 0 0}#loginStatus{display:none;align-items:center;gap:10px;margin:14px 0 0;padding:11px 12px;border-radius:7px;background:#eee7dc;color:#514638;font-size:13px}#loginStatus.active{display:flex}#loginSpinner{width:17px;height:17px;border:2px solid #c9bba8;border-top-color:#755b49;border-radius:50%;animation:login-spin .8s linear infinite;flex:0 0 auto}@keyframes login-spin{to{transform:rotate(360deg)}}#login button:disabled{opacity:.75;cursor:progress}
 #login input,#login button{width:100%;padding:12px;margin-top:10px;font:inherit;border-radius:5px;border:1px solid #CFC1AD}
 #login button,#logout{background:#242321;color:#F5F0E6;cursor:pointer}
 #logout{margin-top:12px;padding:9px 14px;border:1px solid #ffffff40;border-radius:5px;font:inherit}
 .hidden{display:none!important}
 @media(max-width:800px){#workspace main.area{margin-left:0}}
 </style></head><body>
-<form id="login"><h2>Scribhana admin</h2><input id="password" type="password" autocomplete="current-password" placeholder="Admin password" required><button id="loginBtn">Log in</button><p id="loginMsg" role="alert"></p></form>
+<form id="login"><h2>Scribhana admin</h2><input id="password" type="password" autocomplete="current-password" placeholder="Admin password" required><button id="loginBtn" type="submit">Log in</button><div id="loginStatus" role="status" aria-live="polite"><span id="loginSpinner" aria-hidden="true"></span><span id="loginStatusText">Checking your credentials… Please wait.</span></div><p id="loginMsg" role="alert"></p></form>
 <div id="workspace" class="hidden">
 <aside class="hs-sidebar"><div class="hs-brand"><img src="https://scribhana.github.io/logo.png" alt=""><span><b>Scribhana</b><small>WORDS INTO WORK.</small></span></div><nav class="hs-nav"><a href="#" data-tab="admin"><i>⌂</i>Admin Dashboard</a><a href="#" data-tab="pyq"><i>▤</i>PYQ Manager</a><a href="#" data-tab="resources"><i>▣</i>Resource Manager</a><a href="#" data-tab="writers"><i>✎</i>Writer Management</a></nav><button id="logout" type="button">Log out</button></aside>
 <main class="area"><div id="panel-admin"></div><div id="panel-pyq"></div><div id="panel-resources"></div><div id="panel-writers"></div></main>
@@ -610,12 +610,22 @@ function show(name){
   }
 }
 el('login').addEventListener('submit',async e=>{
-  e.preventDefault();el('loginBtn').disabled=true;el('loginMsg').textContent='';
+  e.preventDefault();
+  const button=el('loginBtn'),password=el('password'),status=el('loginStatus'),statusText=el('loginStatusText');
+  button.disabled=true;password.disabled=true;button.textContent='Signing in…';
+  el('loginMsg').textContent='';status.classList.add('active');
+  statusText.textContent='Verifying your credentials… This can take a few seconds. Please wait.';
   try{
-    token=(await run('adminLogin',el('password').value)).token;el('password').value='';
+    const result=await run('adminLogin',password.value);
+    token=result.token;password.value='';
+    statusText.textContent='Signed in. Loading your workspace…';
     el('login').classList.add('hidden');el('workspace').classList.remove('hidden');show(tab);
-  }catch(err){el('loginMsg').textContent=err.message||String(err);}
-  finally{el('loginBtn').disabled=false;}
+  }catch(err){
+    el('loginMsg').textContent=err.message||String(err);
+    status.classList.remove('active');
+  }finally{
+    button.disabled=false;password.disabled=false;button.textContent='Log in';
+  }
 });
 document.querySelectorAll('[data-tab]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();show(a.dataset.tab);}));
 el('logout').addEventListener('click',()=>{const current=token;reset();if(current)run('adminLogout',current).catch(()=>{});});
