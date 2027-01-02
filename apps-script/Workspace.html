@@ -595,7 +595,7 @@ if(!['admin','pyq','resources','writers'].includes(tab))tab='admin';
 const run=(name,arg)=>new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[name](arg));
 function reset(message){
   token='';opened={};
-  ['admin','pyq','resources'].forEach(k=>{const old=el('panel-'+k),fresh=document.createElement('div');fresh.id=old.id;old.replaceWith(fresh);});
+  ['admin','pyq','resources','writers'].forEach(k=>{const old=el('panel-'+k),fresh=document.createElement('div');fresh.id=old.id;old.replaceWith(fresh);});
   el('workspace').classList.add('hidden');el('login').classList.remove('hidden');el('loginMsg').textContent=message||'';
 }
 function show(name){
