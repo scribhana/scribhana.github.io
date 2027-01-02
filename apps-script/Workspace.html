@@ -1,12 +1,624 @@
-<? 
-var selected = tab === 'pyq' ? 'pyq' : tab === 'resources' ? 'resources' : 'admin';
-var source = HtmlService.createHtmlOutputFromFile(selected === 'pyq' ? 'PyqAdmin' : selected === 'resources' ? 'ResourceAdmin' : 'Admin').getContent();
-var header = "<style>\n.hs-sidebar{display:none!important}.hs-main{margin-left:0!important}\n.ws-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#28241f;color:#f5f0e6;padding:14px 20px;font:14px/1.5 system-ui,sans-serif}\n.ws-brand{font:26px Georgia,serif;margin-right:12px}.ws-bar nav{display:flex;gap:5px;overflow:auto}\n.ws-bar a,.ws-bar button{font:inherit;color:inherit;background:transparent;border:0;border-radius:6px;padding:9px 12px;text-decoration:none;white-space:nowrap;cursor:pointer}\n.ws-bar [aria-current=page],.ws-bar button[aria-pressed=true]{background:#955f36;color:white}\n.ws-directory{padding:clamp(20px,4vw,48px);color:#29231e;font:15px/1.5 system-ui,sans-serif}\n.ws-directory h1,.ws-directory h2{font-family:Georgia,serif;font-weight:500}\n.ws-directory .ws-panel{background:#fffaf2;border:1px solid #ded1bf;border-radius:12px;padding:22px}\n.ws-directory table{width:100%;border-collapse:collapse;text-align:left}\n.ws-directory th,.ws-directory td{padding:12px;border-bottom:1px solid #ded1bf}\n.workspace-directory-open .hs-main{display:none!important}\n[hidden].ws-directory{display:none!important}\n\n/* Workspace navigation already provides these links. */\n.hs-main a.nav-button[href*=\"view=\"],.hs-main a.nav[href*=\"view=\"]{display:none!important}\n/* Keep the three sign-in panels visually consistent. */\n.hs-main #login{width:min(100%,420px)!important;max-width:420px!important;margin:clamp(24px,7vh,72px) auto!important;padding:22px!important}\n.hs-main #login h2{font-size:26px!important;margin:0 0 8px!important}\n.hs-main #login input{width:100%!important;font-size:15px!important}\n.hs-main #login button{font-size:14px!important}\n\n/* Vertical workspace categories. */\nbody{display:grid!important;grid-template-columns:245px minmax(0,1fr);align-items:start;min-height:100vh}\n.ws-bar{grid-column:1;grid-row:1;position:sticky;top:0;height:100vh;flex-direction:column;align-items:stretch;justify-content:flex-start;flex-wrap:nowrap;padding:24px 16px;gap:22px}\n.ws-bar .ws-brand{margin:0;padding:0 8px 16px;border-bottom:1px solid #ffffff28}\n.ws-bar nav{display:grid;align-content:start;gap:6px;overflow:auto}\n.ws-bar a,.ws-bar button{text-align:left;white-space:normal}\n.hs-main,.ws-directory{grid-column:2;grid-row:1;min-width:0}\n@media(max-width:700px){\n body{display:block!important}\n .ws-bar{position:static;height:auto;padding:14px;gap:10px}\n .ws-bar .ws-brand{padding:0 8px 10px}\n .ws-bar nav{display:grid;grid-template-columns:1fr}\n}\n\n/* Keep navigation on the left at every viewport width. */\n@media(max-width:700px){\n body{display:grid!important;grid-template-columns:minmax(95px,30vw) minmax(0,1fr)}\n .ws-bar{position:sticky;top:0;height:100vh;overflow:auto;padding:12px 7px;gap:12px}\n .ws-bar .ws-brand{font-size:18px;padding:0 3px 10px}\n .ws-bar nav{display:grid;grid-template-columns:1fr;overflow:visible}\n .ws-bar a,.ws-bar button{font-size:12px;padding:8px 5px;overflow-wrap:anywhere}\n .hs-main{padding:14px!important}\n .ws-directory{padding:14px}\n}\n</style>\n<header class=\"ws-bar\"><span class=\"ws-brand\">✦ Scribhana</span><nav aria-label=\"Workspace sections\">\n<a href=\"https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=admin\" target=\"_top\" __ADMIN__>Admin Dashboard</a>\n<a href=\"https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=pyq-admin\" target=\"_top\" __PYQ__>PYQ Manager</a>\n<a href=\"https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=resources-admin\" target=\"_top\" __RESOURCES__>Resource Manager</a>\n<button type=\"button\" id=\"ws-users-button\" aria-pressed=\"false\">User Management</button>\n</nav></header>".replace('__ADMIN__', selected === 'admin' ? 'aria-current="page"' : '').replace('__PYQ__', selected === 'pyq' ? 'aria-current="page"' : '').replace('__RESOURCES__', selected === 'resources' ? 'aria-current="page"' : '');
-if (selected !== 'admin') {
-  header = header.replace('<button type="button" id="ws-users-button" aria-pressed="false">User Management</button>', '<a target="_top" href="https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=admin&amp;section=users">User Management</a>');
+<!doctype html>
+<html><head><base target="_top"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
+*{box-sizing:border-box}body{margin:0;background:#F5F0E6;color:#242321;font:15px/1.5 'DM Sans',Arial,sans-serif}
+.hs-sidebar{position:fixed;inset:0 auto 0 0;width:252px;background:#242321;color:#F5F0E6;padding:25px 18px;display:flex;flex-direction:column;z-index:30;box-shadow:8px 0 28px #24232112}
+.hs-brand{display:flex;align-items:center;gap:12px;padding:4px 4px 26px;border-bottom:1px solid #ffffff24;color:#F5F0E6;text-decoration:none}
+.hs-brand img{width:54px;height:54px;object-fit:contain;border-radius:50%;background:#F5F0E6}
+.hs-brand b{display:block;font:600 27px/1 'Cormorant Garamond',serif;letter-spacing:.01em}
+.hs-brand small{display:block;margin-top:6px;font-size:9px;letter-spacing:.18em;color:#D8C7AE}
+.hs-nav-label{font-size:10px;letter-spacing:.18em;color:#AFA397;margin:28px 10px 10px}
+.hs-nav{display:grid;gap:6px}
+.hs-nav a{display:flex;align-items:center;gap:12px;padding:12px 13px;border-radius:6px;color:#EAE2D5;text-decoration:none;font-size:13px;font-weight:500;transition:.2s}
+.hs-nav a i{font-style:normal;width:20px;text-align:center;font-size:18px;color:#D2B28A}
+.hs-nav a:hover{background:#ffffff12;color:white}
+.hs-nav a.active{background:#A87945;color:#fff}
+.hs-nav a.active i{color:white}
+.hs-side-foot{margin-top:auto;border-top:1px solid #ffffff24;padding:18px 8px 2px;font-size:12px;color:#E8DDCE}
+.hs-side-foot small{display:block;color:#AFA397;margin:5px 0 0 15px}
+.hs-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#78B68A;margin-right:8px}
+@media(max-width:800px){
+ .hs-sidebar{position:sticky;top:0;width:100%;height:auto;padding:10px 14px;display:block}
+ .hs-brand{padding:0 0 9px;border:0}
+ .hs-brand img{width:38px;height:38px}
+ .hs-brand b{font-size:23px}
+ .hs-brand small{font-size:8px;margin-top:3px}
+ .hs-nav-label,.hs-side-foot{display:none}
+ .hs-nav{display:flex;gap:5px;overflow-x:auto;padding-top:8px}
+ .hs-nav a{white-space:nowrap;padding:9px 11px;font-size:12px;flex:0 0 auto}
+ .hs-nav a i{font-size:15px}
+ }
+#workspace main.area{margin-left:252px}
+#login{max-width:420px;margin:12vh auto;padding:28px;background:#FBF8F1;border:1px solid #DED3C1;border-radius:10px}
+#login input,#login button{width:100%;padding:12px;margin-top:10px;font:inherit;border-radius:5px;border:1px solid #CFC1AD}
+#login button,#logout{background:#242321;color:#F5F0E6;cursor:pointer}
+#logout{margin-top:12px;padding:9px 14px;border:1px solid #ffffff40;border-radius:5px;font:inherit}
+.hidden{display:none!important}
+@media(max-width:800px){#workspace main.area{margin-left:0}}
+</style></head><body>
+<form id="login"><h2>Scribhana admin</h2><input id="password" type="password" autocomplete="current-password" placeholder="Admin password" required><button id="loginBtn">Log in</button><p id="loginMsg" role="alert"></p></form>
+<div id="workspace" class="hidden">
+<aside class="hs-sidebar"><div class="hs-brand"><img src="https://scribhana.github.io/logo.png" alt=""><span><b>Scribhana</b><small>WORDS INTO WORK.</small></span></div><nav class="hs-nav"><a href="#" data-tab="admin"><i>⌂</i>Admin Dashboard</a><a href="#" data-tab="pyq"><i>▤</i>PYQ Manager</a><a href="#" data-tab="resources"><i>▣</i>Resource Manager</a><a href="#" data-tab="writers"><i>✎</i>Writer Management</a></nav><button id="logout" type="button">Log out</button></aside>
+<main class="area"><div id="panel-admin"></div><div id="panel-pyq"></div><div id="panel-resources"></div><div id="panel-writers"></div></main>
+</div>
+<template id="tpl-admin"><style>
+    :host{color-scheme:light;--ink:#25221f;--muted:#77716a;--line:#e8e1d9;--paper:#fffdf9;--accent:#755b49}
+    *{box-sizing:border-box}.pbody{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Arial,sans-serif}
+    .wrap{max-width:1120px;margin:auto;padding:28px 20px 48px}.brand{font-family:Georgia,serif;font-size:28px;margin:0 0 4px}
+    .sub{color:var(--muted);margin:0 0 24px}.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px}
+    .login{max-width:420px;margin:8vh auto}.field{display:block;width:100%;padding:13px 14px;border:1px solid #d8d0c7;border-radius:8px;font:inherit;margin:8px 0 14px}
+    button{border:0;border-radius:8px;padding:11px 16px;background:var(--accent);color:white;font:inherit;cursor:pointer}
+    button:disabled{opacity:.55;cursor:wait}.nav-button{display:inline-block;text-decoration:none;border-radius:8px;padding:11px 16px;background:var(--accent);color:white;margin-right:4px}.muted{color:var(--muted)}.error{color:#a52d2d;margin-top:12px}
+    .toolbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:18px 0}
+    .stats{display:flex;gap:12px;flex-wrap:wrap}.stat{background:#f7f2ed;border-radius:10px;padding:12px 16px;min-width:120px}
+    .stat strong{display:block;font-size:22px}.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:white}
+    table{border-collapse:collapse;width:100%;min-width:780px}th,td{text-align:left;padding:13px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+    th{background:#faf7f3;color:#655d55;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+    td small{display:block;color:var(--muted);margin-top:4px;max-width:340px;white-space:pre-wrap;overflow-wrap:anywhere}
+    a{color:#72533e}.status{padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:#fff;font:inherit}
+    .hidden{display:none!important}.empty{text-align:center;padding:35px;color:var(--muted)}
+    @media(max-width:600px){.wrap{padding:20px 12px}.panel{padding:18px}.brand{font-size:25px}}
+  
+
+:host{--hs-paper:#F5F0E6;--hs-cream:#FBF8F1;--hs-ink:#242321;--hs-muted:#776B5D;--hs-line:#DED3C1;--hs-bronze:#A87945;--hs-bronze-dark:#815323}
+*{box-sizing:border-box}
+.pbody{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-family:'DM Sans',sans-serif!important;min-height:100vh}
+.hs-sidebar{position:fixed;inset:0 auto 0 0;width:252px;background:#242321;color:#F5F0E6;padding:25px 18px;display:flex;flex-direction:column;z-index:30;box-shadow:8px 0 28px #24232112}
+.hs-brand{display:flex;align-items:center;gap:12px;padding:4px 4px 26px;border-bottom:1px solid #ffffff24;color:#F5F0E6;text-decoration:none}
+.hs-brand img{width:54px;height:54px;object-fit:contain;border-radius:50%;background:#F5F0E6}
+.hs-brand b{display:block;font:600 27px/1 'Cormorant Garamond',serif;letter-spacing:.01em}
+.hs-brand small{display:block;margin-top:6px;font-size:9px;letter-spacing:.18em;color:#D8C7AE}
+.hs-nav-label{font-size:10px;letter-spacing:.18em;color:#AFA397;margin:28px 10px 10px}
+.hs-nav{display:grid;gap:6px}
+.hs-nav a{display:flex;align-items:center;gap:12px;padding:12px 13px;border-radius:6px;color:#EAE2D5;text-decoration:none;font-size:13px;font-weight:500;transition:.2s}
+.hs-nav a i{font-style:normal;width:20px;text-align:center;font-size:18px;color:#D2B28A}
+.hs-nav a:hover{background:#ffffff12;color:white}
+.hs-nav a.active{background:#A87945;color:#fff}
+.hs-nav a.active i{color:white}
+.hs-side-foot{margin-top:auto;border-top:1px solid #ffffff24;padding:18px 8px 2px;font-size:12px;color:#E8DDCE}
+.hs-side-foot small{display:block;color:#AFA397;margin:5px 0 0 15px}
+.hs-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#78B68A;margin-right:8px}
+.hs-main{margin-left:252px;min-width:0;min-height:100vh;padding:30px clamp(18px,3vw,46px)}
+.hs-main main,.hs-main .wrap{max-width:1440px!important;margin:0 auto!important;padding:0!important}
+.hs-main h1,.hs-main h2,.hs-main h3{font-family:'Cormorant Garamond',Georgia,serif!important;color:var(--hs-ink);letter-spacing:-.015em}
+.hs-main h1{font-size:clamp(34px,3vw,46px)!important;font-weight:600!important;margin:0 0 4px}
+.hs-main h2{font-size:27px!important;font-weight:600!important}
+.hs-main .sub,.hs-main .muted,.hs-main small{color:var(--hs-muted)!important}
+.hs-main .panel{background:var(--hs-cream)!important;border:1px solid var(--hs-line)!important;border-radius:10px!important;box-shadow:0 5px 18px #4c39200a;padding:24px!important;margin:18px 0!important}
+.hs-main button,.hs-main .nav-button,.hs-main .nav{background:var(--hs-ink)!important;color:var(--hs-paper)!important;border-radius:4px!important;padding:11px 17px!important;font:500 13px 'DM Sans',sans-serif!important;transition:background .2s,transform .2s}
+.hs-main button:hover,.hs-main .nav-button:hover,.hs-main .nav:hover{background:var(--hs-bronze-dark)!important;transform:translateY(-1px)}
+.hs-main button.secondary,.hs-main .secondary{background:#E8DFD1!important;color:var(--hs-ink)!important}
+.hs-main .danger,.hs-main button[style*="9b3434"],.hs-main button[style*="8c3029"]{background:#8F3932!important;color:#fff!important}
+.hs-main input,.hs-main select,.hs-main textarea,.hs-main .field{background:#FFFCF6!important;color:var(--hs-ink)!important;border:1px solid #CFC1AD!important;border-radius:4px!important;font:14px 'DM Sans',sans-serif!important;padding:12px 13px!important}
+.hs-main input:focus,.hs-main select:focus,.hs-main textarea:focus{outline:2px solid #A8794580!important;border-color:var(--hs-bronze)!important}
+.hs-main table{border-collapse:separate!important;border-spacing:0!important;background:#FFFCF6;border:1px solid var(--hs-line);border-radius:7px;overflow:hidden}
+.hs-main th{background:#EEE6D9!important;color:#655747!important;font:600 10px 'DM Sans',sans-serif!important;letter-spacing:.12em;text-transform:uppercase;padding:14px!important}
+.hs-main td{padding:14px!important;border-bottom:1px solid #E9E0D3!important;font-size:13px}
+.hs-main tr:last-child td{border-bottom:0!important}
+.hs-main .table-wrap,.hs-main .tablewrap{border:1px solid var(--hs-line)!important;border-radius:7px!important;background:#FFFCF6!important}
+.hs-main .stat{background:#EEE6D9!important;border:1px solid var(--hs-line);border-radius:7px!important;padding:16px 19px!important}
+.hs-main .stat strong{font:600 30px 'Cormorant Garamond',serif!important}
+.hs-main .tag{background:#E9DDCA!important;color:#62451F!important;border-radius:3px!important}
+.hs-main a{color:var(--hs-bronze-dark)}
+.hs-main .login{max-width:470px!important;margin:9vh auto!important}
+.hs-main .login h2{font-size:32px!important}
+@media(max-width:800px){
+ .hs-sidebar{position:sticky;top:0;width:100%;height:auto;padding:10px 14px;display:block}
+ .hs-brand{padding:0 0 9px;border:0}
+ .hs-brand img{width:38px;height:38px}
+ .hs-brand b{font-size:23px}
+ .hs-brand small{font-size:8px;margin-top:3px}
+ .hs-nav-label,.hs-side-foot{display:none}
+ .hs-nav{display:flex;gap:5px;overflow-x:auto;padding-top:8px}
+ .hs-nav a{white-space:nowrap;padding:9px 11px;font-size:12px;flex:0 0 auto}
+ .hs-nav a i{font-size:15px}
+ .hs-main{margin:0;padding:20px 13px}
+ .hs-main .panel{padding:16px!important}
+ .hs-main .toolbar{align-items:flex-start}
 }
-var footer = "<style>\n.ws-directory .ws-tools{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}\n.ws-directory input,.ws-directory select,.ws-directory button{font:inherit;padding:9px 12px;border:1px solid #cdbda9;border-radius:7px;background:#fffaf2;color:#29231e}\n.ws-directory input{flex:1;min-width:150px}\n.ws-directory button{cursor:pointer}\n.ws-directory button:disabled{opacity:.5;cursor:default}\n.ws-directory .ws-row-button{background:transparent;border:0;color:#75451f;text-decoration:underline;text-align:left;padding:4px}\n.ws-directory [hidden]{display:none!important}\n.ws-directory .ws-profile{margin-top:18px}\n.ws-directory .ws-history{padding:12px 0;border-top:1px solid #ded1bf}\n</style>\n<section class=\"ws-directory\" id=\"ws-directory\" hidden>\n<h1>User Management</h1>\n<p>Search Scribhana student and applicant records.</p>\n<div class=\"ws-panel\">\n<h2>Record directory</h2>\n<div class=\"ws-tools\">\n<input id=\"ws-query\" type=\"search\" placeholder=\"Search name, ID or contact\" aria-label=\"Search records\">\n<select id=\"ws-kind\" aria-label=\"Contact type\"><option value=\"all\">All contact types</option><option value=\"email\">Email</option><option value=\"phone\">Phone</option></select>\n<select id=\"ws-sort\" aria-label=\"Sort records\"><option value=\"recent\">Newest first</option><option value=\"name\">Name A–Z</option></select>\n</div>\n<p id=\"ws-status\" role=\"status\" aria-live=\"polite\"></p>\n<div id=\"ws-load-actions\" class=\"ws-tools\" hidden><button id=\"ws-retry\" type=\"button\">Retry loading</button><button id=\"ws-dashboard\" type=\"button\">Return to dashboard</button></div>\n<div style=\"overflow:auto\"><table><thead><tr><th>Name</th><th>Student ID</th><th>Contact</th><th>Created</th></tr></thead><tbody id=\"ws-rows\"></tbody></table></div>\n<div class=\"ws-tools\"><button id=\"ws-prev\" type=\"button\">Previous</button><button id=\"ws-next\" type=\"button\">Next</button><button id=\"ws-back\" type=\"button\">Back to dashboard</button></div>\n</div>\n<div class=\"ws-panel ws-profile\" id=\"ws-profile\" hidden></div>\n</section>\n<script>\n(function(){\n var button=document.getElementById('ws-users-button'), panel=document.getElementById('ws-directory');\n if(!button || !panel)return;\n var current=document.querySelector('.ws-bar a[aria-current=\"page\"]');\n var el=function(id){return document.getElementById(id);};\n var offset=0,request=0,profileRequest=0,timer;\n function node(tag,value){var n=document.createElement(tag);n.textContent=value==null?'':String(value);return n;}\n function toggle(open){\n  if(current){if(open)current.removeAttribute('aria-current');else current.setAttribute('aria-current','page');}\n  panel.hidden=!open;document.body.classList.toggle('workspace-directory-open',open);\n  button.setAttribute('aria-pressed',String(open));\n  if(open){offset=0;load();}\n }\n async function load(){\n  var id=++request; ++profileRequest;el('ws-profile').hidden=true;el('ws-load-actions').hidden=true;\n  el('ws-status').textContent='Loading records…';el('ws-rows').replaceChildren();\n  el('ws-prev').disabled=true;el('ws-next').disabled=true;\n  try{\n   if(!window.scribhanaDirectoryData)throw new Error('Open the Admin Dashboard to load records.');\n   var rows=await window.scribhanaDirectoryData.search(el('ws-query').value.trim(),offset,el('ws-kind').value,el('ws-sort').value);\n   if(id!==request)return;\n   rows.forEach(function(r){\n    var tr=node('tr'),td=node('td'),b=node('button',r.name||'Unnamed record');\n    b.type='button';b.className='ws-row-button';b.addEventListener('click',function(){profile(r.studentId);});\n    td.append(b);tr.append(td,node('td',r.studentId),node('td',r.contact),node('td',r.createdAt));el('ws-rows').append(tr);\n   });\n   el('ws-status').textContent=rows.length?'Showing records '+(offset+1)+'–'+(offset+rows.length):'No matching records.';\n   el('ws-prev').disabled=offset===0;el('ws-next').disabled=rows.length<30;\n  }catch(e){if(id===request){el('ws-status').textContent='The directory could not be loaded. Retry or return to the dashboard.';el('ws-load-actions').hidden=false;el('ws-prev').disabled=offset===0;}}\n }\n async function profile(id){\n  var seq=++profileRequest,p=el('ws-profile');p.hidden=false;p.textContent='Loading profile…';\n  try{\n   var r=await window.scribhanaDirectoryData.profile(id);if(seq!==profileRequest)return;\n   p.replaceChildren(node('h2',r.name),node('p','Student ID: '+r.studentId),node('p','Contact: '+r.contact),node('p','Created: '+r.createdAt),node('h3','Requests and applications'));\n   var items=r.submissions||[],reports=r.reports||[];\n   if(!items.length&&!reports.length)p.append(node('p','No requests or reports recorded.'));\n   items.forEach(function(x){var card=node('div');card.className='ws-history';card.append(node('strong',x.workType||x.subject||x.type),node('p',[x.status,x.submittedAt].filter(Boolean).join(' · ')));if(x.subject)card.append(node('p',x.subject));p.append(card);});\n   if(reports.length){p.append(node('h3','Reports'));reports.forEach(function(x){var card=node('div');card.className='ws-history';card.append(node('strong',x.subject||'Report'),node('p',[x.issue,x.status,x.submittedAt].filter(Boolean).join(' · ')));p.append(card);});}\n  }catch(e){if(seq===profileRequest)p.textContent=e.message||String(e);}\n }\n button.addEventListener('click',function(){toggle(panel.hidden);});\n el('ws-back').addEventListener('click',function(){toggle(false);});\n el('ws-retry').addEventListener('click',function(){load();});\n el('ws-dashboard').addEventListener('click',function(){toggle(false);});\n el('ws-query').addEventListener('input',function(){clearTimeout(timer);timer=setTimeout(function(){offset=0;load();},300);});\n ['ws-kind','ws-sort'].forEach(function(k){el(k).addEventListener('change',function(){offset=0;load();});});\n el('ws-prev').addEventListener('click',function(){offset=Math.max(0,offset-30);load();});\n el('ws-next').addEventListener('click',function(){offset+=30;load();});\n if(typeof google!=='undefined'&&google.script&&google.script.url)google.script.url.getLocation(function(loc){if(loc.parameter.section==='users')toggle(true);});\n})();\n</script>";
-source = source.replace(/<body\b[^>]*>/i, function(match) { return match + header; });
-source = source.replace(/<\/body>/i, function() { return footer + '</body>'; });
-?>
-<?!= source ?>
+@media(prefers-reduced-motion:reduce){.hs-nav a,.hs-main button{transition:none!important}}
+
+
+:host{display:block}.hidden{display:none!important}.hs-main{margin-left:0!important}</style><div class="pbody"><div class="hs-main"><main class="wrap">
+    <h1 class="brand">Scribhana Admin</h1>
+    <p class="sub">Private submissions dashboard</p>
+    
+    <section id="dashboard">
+      <div class="toolbar">
+        <div class="stats">
+          <div class="stat"><strong id="total">0</strong><span class="muted">Total</span></div>
+          <div class="stat"><strong id="pending">0</strong><span class="muted">Pending</span></div>
+          <div class="stat"><strong id="completed">0</strong><span class="muted">Completed</span></div>
+        </div>
+        <div><button id="refresh" type="button">Refresh</button></div>
+      </div>
+      <section class="panel" style="margin:18px 0">
+        <h2 style="font:24px Georgia,serif;margin:0 0 8px">Student directory</h2>
+        <p class="muted" style="margin:0 0 12px">Search by Scribhana Student ID, student name or contact details to see their complete submission history.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="studentSearch" class="field" style="flex:1;min-width:220px;margin:0" placeholder="e.g. SCR-12AB34CD, name or phone/email"><button id="searchStudents" type="button">Search</button></div>
+        <div id="studentResults" style="margin-top:12px"></div>
+        <div id="studentProfile" class="hidden" style="margin-top:16px;padding-top:16px;border-top:1px solid var(--line)"></div>
+      </section>
+
+      <section class="panel" style="margin:18px 0">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <div><h2 style="font:24px Georgia,serif;margin:0 0 5px">PDF problem reports</h2><p class="muted" style="margin:0">Review reports submitted on published question papers.</p></div>
+          <button id="refreshPdfReports" type="button">Refresh reports</button>
+        </div>
+        <p id="pdfReportMessage" class="muted" aria-live="polite"></p>
+        <div class="table-wrap"><table style="min-width:900px">
+          <thead><tr><th>Received</th><th>Paper</th><th>Student</th><th>Problem</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="pdfReportRows"></tbody>
+        </table><div id="pdfReportsEmpty" class="empty hidden">No PDF problem reports yet.</div></div>
+      </section>
+
+
+      <section class="panel" style="margin:18px 0">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <div><h2 style="font:24px Georgia,serif;margin:0 0 5px">Study resource reports</h2><p class="muted" style="margin:0">Review issues reported on published notes and study materials.</p></div>
+          <button id="refreshResourceReports" type="button">Refresh reports</button>
+        </div>
+        <p id="resourceReportMessage" class="muted" aria-live="polite"></p>
+        <div class="table-wrap"><table style="min-width:1000px"><thead><tr><th>Received</th><th>Resource</th><th>Student</th><th>Problem</th><th>Status</th><th>Action</th></tr></thead><tbody id="resourceReportRows"></tbody></table><div id="resourceReportsEmpty" class="empty hidden">No study resource reports yet.</div></div>
+      </section>
+      <div id="message" class="muted" aria-live="polite"></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Received</th><th>Submission</th><th>Contact</th><th>Details</th><th>File</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table><div id="empty" class="empty hidden">No submissions yet. New applications and orders will appear here.</div></div>
+    </section>
+  </main></div></div></template>
+<template id="tpl-pyq"><style>
+*{box-sizing:border-box}.pbody{margin:0;background:#fffdf9;color:#25221f;font:15px/1.5 Arial}main{max-width:1100px;margin:auto;padding:24px 16px}.panel{background:white;border:1px solid #e8e1d9;border-radius:12px;padding:20px;margin:18px 0}h1,h2{font-family:Georgia,serif;font-weight:500}h1{font-size:30px;margin:0}h2{font-size:22px;margin:0 0 12px}.muted{color:#77716a}label{display:block;font-size:13px;font-weight:bold}input,select{display:block;width:100%;padding:11px;margin-top:6px;border:1px solid #d8d0c7;border-radius:7px;font:inherit}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}button{border:0;border-radius:7px;padding:10px 15px;background:#755b49;color:white;font:inherit;cursor:pointer}button:disabled{opacity:.5}.nav-button{display:inline-block;text-decoration:none;border-radius:7px;padding:10px 15px;background:#755b49;color:white;font:inherit;cursor:pointer}.nav-button:hover{background:#604938}.secondary{background:#eee8e1;color:#25221f}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}.msg{min-height:20px;color:#77716a}.error{color:#a52d2d}.hidden{display:none!important}.login{max-width:420px;margin:8vh auto}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:700px}td,th{text-align:left;padding:10px;border-bottom:1px solid #e8e1d9;vertical-align:top}th{font-size:12px;color:#766d63;background:#faf7f3}small{display:block;color:#77716a}.tag{background:#f2ece5;padding:3px 7px;border-radius:5px}@media(max-width:600px){.panel{padding:15px}}
+
+
+:host{--hs-paper:#F5F0E6;--hs-cream:#FBF8F1;--hs-ink:#242321;--hs-muted:#776B5D;--hs-line:#DED3C1;--hs-bronze:#A87945;--hs-bronze-dark:#815323}
+*{box-sizing:border-box}
+.pbody{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-family:'DM Sans',sans-serif!important;min-height:100vh}
+.hs-sidebar{position:fixed;inset:0 auto 0 0;width:252px;background:#242321;color:#F5F0E6;padding:25px 18px;display:flex;flex-direction:column;z-index:30;box-shadow:8px 0 28px #24232112}
+.hs-brand{display:flex;align-items:center;gap:12px;padding:4px 4px 26px;border-bottom:1px solid #ffffff24;color:#F5F0E6;text-decoration:none}
+.hs-brand img{width:54px;height:54px;object-fit:contain;border-radius:50%;background:#F5F0E6}
+.hs-brand b{display:block;font:600 27px/1 'Cormorant Garamond',serif;letter-spacing:.01em}
+.hs-brand small{display:block;margin-top:6px;font-size:9px;letter-spacing:.18em;color:#D8C7AE}
+.hs-nav-label{font-size:10px;letter-spacing:.18em;color:#AFA397;margin:28px 10px 10px}
+.hs-nav{display:grid;gap:6px}
+.hs-nav a{display:flex;align-items:center;gap:12px;padding:12px 13px;border-radius:6px;color:#EAE2D5;text-decoration:none;font-size:13px;font-weight:500;transition:.2s}
+.hs-nav a i{font-style:normal;width:20px;text-align:center;font-size:18px;color:#D2B28A}
+.hs-nav a:hover{background:#ffffff12;color:white}
+.hs-nav a.active{background:#A87945;color:#fff}
+.hs-nav a.active i{color:white}
+.hs-side-foot{margin-top:auto;border-top:1px solid #ffffff24;padding:18px 8px 2px;font-size:12px;color:#E8DDCE}
+.hs-side-foot small{display:block;color:#AFA397;margin:5px 0 0 15px}
+.hs-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#78B68A;margin-right:8px}
+.hs-main{margin-left:252px;min-width:0;min-height:100vh;padding:30px clamp(18px,3vw,46px)}
+.hs-main main,.hs-main .wrap{max-width:1440px!important;margin:0 auto!important;padding:0!important}
+.hs-main h1,.hs-main h2,.hs-main h3{font-family:'Cormorant Garamond',Georgia,serif!important;color:var(--hs-ink);letter-spacing:-.015em}
+.hs-main h1{font-size:clamp(34px,3vw,46px)!important;font-weight:600!important;margin:0 0 4px}
+.hs-main h2{font-size:27px!important;font-weight:600!important}
+.hs-main .sub,.hs-main .muted,.hs-main small{color:var(--hs-muted)!important}
+.hs-main .panel{background:var(--hs-cream)!important;border:1px solid var(--hs-line)!important;border-radius:10px!important;box-shadow:0 5px 18px #4c39200a;padding:24px!important;margin:18px 0!important}
+.hs-main button,.hs-main .nav-button,.hs-main .nav{background:var(--hs-ink)!important;color:var(--hs-paper)!important;border-radius:4px!important;padding:11px 17px!important;font:500 13px 'DM Sans',sans-serif!important;transition:background .2s,transform .2s}
+.hs-main button:hover,.hs-main .nav-button:hover,.hs-main .nav:hover{background:var(--hs-bronze-dark)!important;transform:translateY(-1px)}
+.hs-main button.secondary,.hs-main .secondary{background:#E8DFD1!important;color:var(--hs-ink)!important}
+.hs-main .danger,.hs-main button[style*="9b3434"],.hs-main button[style*="8c3029"]{background:#8F3932!important;color:#fff!important}
+.hs-main input,.hs-main select,.hs-main textarea,.hs-main .field{background:#FFFCF6!important;color:var(--hs-ink)!important;border:1px solid #CFC1AD!important;border-radius:4px!important;font:14px 'DM Sans',sans-serif!important;padding:12px 13px!important}
+.hs-main input:focus,.hs-main select:focus,.hs-main textarea:focus{outline:2px solid #A8794580!important;border-color:var(--hs-bronze)!important}
+.hs-main table{border-collapse:separate!important;border-spacing:0!important;background:#FFFCF6;border:1px solid var(--hs-line);border-radius:7px;overflow:hidden}
+.hs-main th{background:#EEE6D9!important;color:#655747!important;font:600 10px 'DM Sans',sans-serif!important;letter-spacing:.12em;text-transform:uppercase;padding:14px!important}
+.hs-main td{padding:14px!important;border-bottom:1px solid #E9E0D3!important;font-size:13px}
+.hs-main tr:last-child td{border-bottom:0!important}
+.hs-main .table-wrap,.hs-main .tablewrap{border:1px solid var(--hs-line)!important;border-radius:7px!important;background:#FFFCF6!important}
+.hs-main .stat{background:#EEE6D9!important;border:1px solid var(--hs-line);border-radius:7px!important;padding:16px 19px!important}
+.hs-main .stat strong{font:600 30px 'Cormorant Garamond',serif!important}
+.hs-main .tag{background:#E9DDCA!important;color:#62451F!important;border-radius:3px!important}
+.hs-main a{color:var(--hs-bronze-dark)}
+.hs-main .login{max-width:470px!important;margin:9vh auto!important}
+.hs-main .login h2{font-size:32px!important}
+@media(max-width:800px){
+ .hs-sidebar{position:sticky;top:0;width:100%;height:auto;padding:10px 14px;display:block}
+ .hs-brand{padding:0 0 9px;border:0}
+ .hs-brand img{width:38px;height:38px}
+ .hs-brand b{font-size:23px}
+ .hs-brand small{font-size:8px;margin-top:3px}
+ .hs-nav-label,.hs-side-foot{display:none}
+ .hs-nav{display:flex;gap:5px;overflow-x:auto;padding-top:8px}
+ .hs-nav a{white-space:nowrap;padding:9px 11px;font-size:12px;flex:0 0 auto}
+ .hs-nav a i{font-size:15px}
+ .hs-main{margin:0;padding:20px 13px}
+ .hs-main .panel{padding:16px!important}
+ .hs-main .toolbar{align-items:flex-start}
+}
+@media(prefers-reduced-motion:reduce){.hs-nav a,.hs-main button{transition:none!important}}
+
+
+:host{display:block}.hidden{display:none!important}.hs-main{margin-left:0!important}</style><div class="pbody"><div class="hs-main"><main>
+<header style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><h1>Scribhana · PYQ Manager</h1><p class="muted">Private paper uploads and publishing</p></div></header>
+
+<section id="app">
+<div class="panel"><h2>Upload question papers</h2><p class="muted">Bulk PDF upload. Files stay private drafts until published. Maximum 8 MB per PDF.</p><label>PYQ section<select id="section"><option value="Major">Major / Core PYQs</option><option value="NEP">NEP PYQs</option></select></label>
+<div id="majorFields"><div class="grid">
+<label>Department<select id="department" required></select></label>
+<label>Course<select id="course" required></select></label>
+<label>Semester / Year<select id="semester" required></select></label></div></div>
+<div id="nepFields" class="hidden" style="margin-top:16px;padding:18px;background:#f8f5f0;border:1px solid #e8e1d9;border-radius:10px"><h3 style="margin:0 0 5px;font:500 20px Georgia,serif">Find an NEP subject</h3><p class="muted" style="margin:0 0 14px">Filter the official catalogue, then select the exact paper you are uploading.</p><div class="grid"><label>Category<select id="nepCategory"><option value="">Choose category</option><option>Minor</option><option>MDC</option><option>AEC</option><option>SEC</option><option>VAC</option></select></label><label>Programme / Department<select id="nepProgram"><option value="">All programmes</option></select></label><label>Semester<select id="nepSemester"><option value="">All semesters</option></select></label><label>Find subject<input id="nepSearch" type="search" placeholder="Search title or paper code"></label></div><label style="margin-top:14px">NEP subject<select id="nepSubject"><option value="">Choose a category first</option></select></label><p class="muted" id="nepInfo" style="margin-bottom:0"></p></div>
+<label style="margin-top:15px">Examination year<input id="year" inputmode="numeric" maxlength="4" placeholder="2025" required></label>
+<label style="margin-top:15px">PDF files<input id="files" type="file" accept="application/pdf,.pdf" multiple></label>
+<div class="row"><button id="uploadBtn" type="button">Upload as drafts</button><span id="uploadMsg" class="msg" aria-live="polite"></span></div></div>
+<div class="panel"><h2>NEP subject catalogue</h2><p class="muted">Import Jamia’s official Session 2026–27 even-semester catalogue (Minor, MDC, AEC, SEC and VAC). This imports subject details only, not question-paper PDFs.</p><div class="row"><button id="importNep" type="button">Import / refresh NEP catalogue</button><span id="nepImportMsg" class="msg" aria-live="polite"></span></div><p id="nepCount" class="muted"></p></div>
+<div class="panel"><h2>Manage categories</h2><p class="muted">Add department, course, semester or subject suggestions.</p><div class="grid"><label>Category type<select id="categoryType"><option>Department</option><option>Course</option><option>Semester</option><option>Subject</option></select></label><label>New category<input id="categoryValue" placeholder="Category name"></label></div><div class="row"><button id="addCategory" type="button">Add category</button><span id="categoryMsg" class="msg"></span></div><div id="categorySummary" class="muted"></div></div>
+<div class="panel"><div class="row" style="justify-content:space-between;margin-top:0"><h2>PYQ library</h2><button id="refresh" class="secondary" type="button">Refresh</button></div><p class="muted">Review drafts, publish selected papers, or delete a paper.</p><div class="row"><button id="publish" type="button">Publish selected drafts</button><span id="listMsg" class="msg" aria-live="polite"></span></div><div class="tablewrap"><table><thead><tr><th>Select</th><th>Paper</th><th>Metadata</th><th>Status</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+</section></main></div></div></template>
+<template id="tpl-resources"><style>
+*{box-sizing:border-box}.pbody{margin:0;background:#f5f0e6;color:#242321;font:15px Arial,sans-serif}.wrap{max-width:1050px;margin:auto;padding:28px 18px}.panel{background:#fffaf2;border:1px solid #ded3c1;border-radius:12px;padding:22px;margin:18px 0}h1,h2{font-family:Georgia,serif;font-weight:500}h1{font-size:34px}h2{font-size:24px;margin:0 0 8px}.muted{color:#776b5d}.hidden{display:none!important}label{display:grid;gap:7px;margin:12px 0;font-weight:600}input,select,textarea{font:inherit;padding:11px;border:1px solid #b9aa96;border-radius:5px;background:#fffdf9;width:100%;min-width:0}button,.nav{border:0;border-radius:5px;padding:11px 16px;background:#242321;color:#f5f0e6;cursor:pointer;font:inherit;text-decoration:none;display:inline-block}button:disabled{opacity:.55;cursor:wait}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.msg{min-height:22px;color:#776b5d}.error{color:#a12b24}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:720px}th,td{text-align:left;padding:12px;border-bottom:1px solid #ded3c1;vertical-align:top}small{display:block;color:#776b5d;margin-top:4px}.actions{display:flex;gap:7px;flex-wrap:wrap}.actions select{width:auto}.danger{background:#8c3029}@media(max-width:600px){.wrap{padding:18px 12px}.panel{padding:16px}}
+
+
+:host{--hs-paper:#F5F0E6;--hs-cream:#FBF8F1;--hs-ink:#242321;--hs-muted:#776B5D;--hs-line:#DED3C1;--hs-bronze:#A87945;--hs-bronze-dark:#815323}
+*{box-sizing:border-box}
+.pbody{background:var(--hs-paper)!important;color:var(--hs-ink)!important;font-family:'DM Sans',sans-serif!important;min-height:100vh}
+.hs-sidebar{position:fixed;inset:0 auto 0 0;width:252px;background:#242321;color:#F5F0E6;padding:25px 18px;display:flex;flex-direction:column;z-index:30;box-shadow:8px 0 28px #24232112}
+.hs-brand{display:flex;align-items:center;gap:12px;padding:4px 4px 26px;border-bottom:1px solid #ffffff24;color:#F5F0E6;text-decoration:none}
+.hs-brand img{width:54px;height:54px;object-fit:contain;border-radius:50%;background:#F5F0E6}
+.hs-brand b{display:block;font:600 27px/1 'Cormorant Garamond',serif;letter-spacing:.01em}
+.hs-brand small{display:block;margin-top:6px;font-size:9px;letter-spacing:.18em;color:#D8C7AE}
+.hs-nav-label{font-size:10px;letter-spacing:.18em;color:#AFA397;margin:28px 10px 10px}
+.hs-nav{display:grid;gap:6px}
+.hs-nav a{display:flex;align-items:center;gap:12px;padding:12px 13px;border-radius:6px;color:#EAE2D5;text-decoration:none;font-size:13px;font-weight:500;transition:.2s}
+.hs-nav a i{font-style:normal;width:20px;text-align:center;font-size:18px;color:#D2B28A}
+.hs-nav a:hover{background:#ffffff12;color:white}
+.hs-nav a.active{background:#A87945;color:#fff}
+.hs-nav a.active i{color:white}
+.hs-side-foot{margin-top:auto;border-top:1px solid #ffffff24;padding:18px 8px 2px;font-size:12px;color:#E8DDCE}
+.hs-side-foot small{display:block;color:#AFA397;margin:5px 0 0 15px}
+.hs-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#78B68A;margin-right:8px}
+.hs-main{margin-left:252px;min-width:0;min-height:100vh;padding:30px clamp(18px,3vw,46px)}
+.hs-main main,.hs-main .wrap{max-width:1440px!important;margin:0 auto!important;padding:0!important}
+.hs-main h1,.hs-main h2,.hs-main h3{font-family:'Cormorant Garamond',Georgia,serif!important;color:var(--hs-ink);letter-spacing:-.015em}
+.hs-main h1{font-size:clamp(34px,3vw,46px)!important;font-weight:600!important;margin:0 0 4px}
+.hs-main h2{font-size:27px!important;font-weight:600!important}
+.hs-main .sub,.hs-main .muted,.hs-main small{color:var(--hs-muted)!important}
+.hs-main .panel{background:var(--hs-cream)!important;border:1px solid var(--hs-line)!important;border-radius:10px!important;box-shadow:0 5px 18px #4c39200a;padding:24px!important;margin:18px 0!important}
+.hs-main button,.hs-main .nav-button,.hs-main .nav{background:var(--hs-ink)!important;color:var(--hs-paper)!important;border-radius:4px!important;padding:11px 17px!important;font:500 13px 'DM Sans',sans-serif!important;transition:background .2s,transform .2s}
+.hs-main button:hover,.hs-main .nav-button:hover,.hs-main .nav:hover{background:var(--hs-bronze-dark)!important;transform:translateY(-1px)}
+.hs-main button.secondary,.hs-main .secondary{background:#E8DFD1!important;color:var(--hs-ink)!important}
+.hs-main .danger,.hs-main button[style*="9b3434"],.hs-main button[style*="8c3029"]{background:#8F3932!important;color:#fff!important}
+.hs-main input,.hs-main select,.hs-main textarea,.hs-main .field{background:#FFFCF6!important;color:var(--hs-ink)!important;border:1px solid #CFC1AD!important;border-radius:4px!important;font:14px 'DM Sans',sans-serif!important;padding:12px 13px!important}
+.hs-main input:focus,.hs-main select:focus,.hs-main textarea:focus{outline:2px solid #A8794580!important;border-color:var(--hs-bronze)!important}
+.hs-main table{border-collapse:separate!important;border-spacing:0!important;background:#FFFCF6;border:1px solid var(--hs-line);border-radius:7px;overflow:hidden}
+.hs-main th{background:#EEE6D9!important;color:#655747!important;font:600 10px 'DM Sans',sans-serif!important;letter-spacing:.12em;text-transform:uppercase;padding:14px!important}
+.hs-main td{padding:14px!important;border-bottom:1px solid #E9E0D3!important;font-size:13px}
+.hs-main tr:last-child td{border-bottom:0!important}
+.hs-main .table-wrap,.hs-main .tablewrap{border:1px solid var(--hs-line)!important;border-radius:7px!important;background:#FFFCF6!important}
+.hs-main .stat{background:#EEE6D9!important;border:1px solid var(--hs-line);border-radius:7px!important;padding:16px 19px!important}
+.hs-main .stat strong{font:600 30px 'Cormorant Garamond',serif!important}
+.hs-main .tag{background:#E9DDCA!important;color:#62451F!important;border-radius:3px!important}
+.hs-main a{color:var(--hs-bronze-dark)}
+.hs-main .login{max-width:470px!important;margin:9vh auto!important}
+.hs-main .login h2{font-size:32px!important}
+@media(max-width:800px){
+ .hs-sidebar{position:sticky;top:0;width:100%;height:auto;padding:10px 14px;display:block}
+ .hs-brand{padding:0 0 9px;border:0}
+ .hs-brand img{width:38px;height:38px}
+ .hs-brand b{font-size:23px}
+ .hs-brand small{font-size:8px;margin-top:3px}
+ .hs-nav-label,.hs-side-foot{display:none}
+ .hs-nav{display:flex;gap:5px;overflow-x:auto;padding-top:8px}
+ .hs-nav a{white-space:nowrap;padding:9px 11px;font-size:12px;flex:0 0 auto}
+ .hs-nav a i{font-size:15px}
+ .hs-main{margin:0;padding:20px 13px}
+ .hs-main .panel{padding:16px!important}
+ .hs-main .toolbar{align-items:flex-start}
+}
+@media(prefers-reduced-motion:reduce){.hs-nav a,.hs-main button{transition:none!important}}
+
+
+:host{display:block}.hidden{display:none!important}.hs-main{margin-left:0!important}</style><div class="pbody"><div class="hs-main"><main class="wrap">
+<header style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><h1>Scribhana · Resource Manager</h1><p class="muted">Upload and publish notes, study guides and academic resources.</p></div></header>
+
+<section id="app">
+<div class="panel"><h2>Add a study resource</h2><p class="muted">Files are private drafts until you publish them. Maximum file size: 8 MB.</p>
+<form id="uploadForm"><div class="grid"><label>Resource title<input id="title" maxlength="140" required placeholder="e.g. Unit 1 — Introduction to Sociology"></label><label>Resource type<select id="type"><option>Notes</option><option>Study Guide</option><option>Syllabus</option><option>Reference Material</option><option>Other</option></select></label><label>Department<input id="department" maxlength="140"></label><label>Course / Programme<input id="course" maxlength="140"></label><label>Semester<input id="semester" maxlength="50" placeholder="e.g. Semester 2"></label><label>Subject<input id="subject" maxlength="160"></label></div><label>Description<textarea id="description" rows="3" maxlength="1000" placeholder="Briefly describe what this resource covers."></textarea></label><label>Choose file<input id="file" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg" required></label><button id="uploadBtn" type="submit">Upload resource</button><p id="uploadMsg" class="msg" role="status"></p></form></div>
+<div class="panel"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><h2>Manage resources</h2><button id="refresh">Refresh</button></div><p id="listMsg" class="msg"></p><div class="tablewrap"><table><thead><tr><th>Resource</th><th>Academic details</th><th>Status</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table></div></div></section></main></div></div></template>
+
+<template id="tpl-writers"><style>
+*{box-sizing:border-box}.writer-area{padding:clamp(18px,3vw,38px);color:#242321;font:14px/1.55 'DM Sans',Arial,sans-serif}
+h1,h2,h3{font-family:'Cormorant Garamond',Georgia,serif}.writer-area h1{font-size:38px;margin:0}.muted{color:#776B5D}
+.panel{background:#FBF8F1;border:1px solid #DED3C1;border-radius:9px;padding:20px;margin:18px 0}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.writer-area input,.writer-area select,.writer-area textarea{font:inherit;background:#FFFCF6;border:1px solid #CFC1AD;border-radius:5px;padding:10px 12px;color:#242321}
+.writer-area button{font:inherit;background:#242321;color:#F5F0E6;border:0;border-radius:5px;padding:10px 14px;cursor:pointer}.writer-area button:disabled{opacity:.55;cursor:wait}
+.writer-area .field{display:block;width:100%;margin:8px 0}.writer-card{border-top:1px solid #DED3C1;padding:16px 0}.writer-card h3{font-size:23px;margin:0}.writer-card p{margin:6px 0}.writer-account{margin-top:12px;padding:14px;background:#F1EADF;border:1px solid #DED3C1;border-radius:7px}
+.writer-area a{color:#815323}.writer-area [hidden]{display:none!important}
+</style><section class="writer-area">
+<h1>Writer Management</h1><p class="muted">Review applications, create writer accounts, assign work and review submissions. This section shares the same signed-in admin session as the other workspace panels.</p>
+<div class="panel"><div class="tools"><input id="writerSearch" type="search" placeholder="Search name, contact or application ID" style="flex:1;min-width:200px"><select id="writerFilter"><option value="All">All decisions</option><option>Pending</option><option>Under Review</option><option>Approved</option><option>Denied</option></select><button id="writerRefresh" type="button">Refresh</button></div><p id="writerMessage" class="muted" role="status" aria-live="polite">Open this panel to load applications.</p><div id="writerList"></div></div>
+<div class="panel"><h2>Writer work submissions</h2><p class="muted">Review completed work and leave feedback for writers.</p><div id="writerWorkList"></div></div>
+</section></template>
+
+<script>
+const panels={};
+panels.admin=function(root,token,expired){
+(function(){
+  
+  const byId = id => root.getElementById(id);
+  function showError(id, err){byId(id).textContent = err && err.message ? err.message : String(err || 'Something went wrong.');}
+  function call(name, ...args){
+    return new Promise((resolve,reject)=>{
+      const runner=google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+      runner[name](...args);
+    });
+  }
+  function addCell(row, content){const td=document.createElement('td');td.appendChild(content);row.appendChild(td);return td;}
+  function textNode(tag, value){const el=document.createElement(tag);el.textContent=value || '';return el;}
+  async function load(){
+    byId('message').textContent='Loading submissions…';
+    try{
+      const items=await call('adminListSubmissions',token);
+      byId('rows').replaceChildren();
+      let pending=0,completed=0;
+      items.forEach(item=>{
+        if(item.status==='Completed')completed++;else pending++;
+        const tr=document.createElement('tr');
+        let when=item.submittedAt;
+        try{when=new Date(item.submittedAt).toLocaleString();}catch(e){}
+        addCell(tr,textNode('span',when));
+        const who=document.createElement('div');who.appendChild(textNode('strong',item.name));
+        who.appendChild(textNode('small',(item.type==='writer'?(item.workType==='Tutor'?'Tutor application':'Writer application'):'Order request')+(item.college?' · '+item.college:'')+(item.location?' · Based in: '+item.location:'')));
+        if(item.studentId)who.appendChild(textNode('small','Student ID: '+item.studentId));
+        addCell(tr,who);
+        const contact=document.createElement('div');contact.appendChild(textNode('div',item.contact));
+        if(item.workType)contact.appendChild(textNode('small',item.workType));
+        addCell(tr,contact);
+        const detail=document.createElement('div');
+        if(item.subject)detail.appendChild(textNode('strong',item.subject));
+        if(item.deadline)detail.appendChild(textNode('small','Deadline: '+item.deadline));
+        if(item.details)detail.appendChild(textNode('small',item.details));
+        addCell(tr,detail);
+        const fileCell=document.createElement('div');
+        if(item.fileUrl){const a=textNode('a',item.fileName||'Open uploaded file');a.href=item.fileUrl;a.target='_blank';a.rel='noopener';fileCell.appendChild(a);}
+        else fileCell.textContent='—';
+        addCell(tr,fileCell);
+        const select=document.createElement('select');select.className='status';
+        ['Pending','Completed'].forEach(value=>{const option=textNode('option',value);option.value=value;select.appendChild(option);});
+        select.value=item.status==='Completed'?'Completed':'Pending';
+        select.addEventListener('change',async()=>{
+          select.disabled=true;byId('message').textContent='Saving status…';
+          try{await call('adminUpdateStatus',token,item.id,select.value);byId('message').textContent='Status saved.';await load();}
+          catch(err){showError('message',err);select.disabled=false;}
+        });
+        addCell(tr,select);const actions=document.createElement('div');const del=document.createElement('button');del.type='button';del.textContent='Delete';del.style.background='#9b3434';del.addEventListener('click',async()=>{if(!confirm('Delete this submission record? Any associated uploaded file will be moved to Google Drive Trash.'))return;del.disabled=true;try{await call('adminDeleteSubmission',token,item.id);byId('message').textContent='Submission deleted.';await load();}catch(err){showError('message',err);del.disabled=false;}});actions.appendChild(del);addCell(tr,actions);byId('rows').appendChild(tr);
+      });
+      byId('total').textContent=items.length;byId('pending').textContent=pending;byId('completed').textContent=completed;
+      byId('empty').classList.toggle('hidden',items.length!==0);
+      byId('message').textContent=items.length?'Showing latest submissions first.':'';
+      await loadPdfReports();
+      await loadResourceReports();
+    }catch(err){showError('message',err);if((err.message||'').includes('session'))expired();}
+  }
+
+  async function loadPdfReports(){
+    byId('pdfReportMessage').textContent='Loading PDF reports…';
+    try{
+      const reports=await call('adminListPdfReports',token);
+      const body=byId('pdfReportRows');body.replaceChildren();
+      reports.forEach(item=>{
+        const tr=document.createElement('tr');
+        addCell(tr,textNode('span',item.submittedAt?new Date(item.submittedAt).toLocaleString():''));
+        const paper=document.createElement('div');
+        paper.appendChild(textNode('strong',item.subject||'Question paper'));
+        paper.appendChild(textNode('small',[item.section,item.department,item.course,item.semester,'Exam '+item.year].filter(Boolean).join(' · ')));
+        paper.appendChild(textNode('small','Paper ID: '+item.paperId));addCell(tr,paper);
+        const student=document.createElement('div');
+        student.appendChild(textNode('strong',item.name));student.appendChild(textNode('small',item.contact));student.appendChild(textNode('small','Student ID: '+item.studentId));addCell(tr,student);
+        const issue=document.createElement('div');
+        issue.appendChild(textNode('strong',item.issue));if(item.details)issue.appendChild(textNode('small',item.details));addCell(tr,issue);
+        const select=document.createElement('select');select.className='status';
+        ['Received','Under Review','Resolved','Rejected'].forEach(value=>{const option=textNode('option',value);option.value=value;select.appendChild(option);});
+        select.value=item.status||'Received';
+        select.addEventListener('change',async()=>{
+          select.disabled=true;byId('pdfReportMessage').textContent='Saving report status…';
+          try{await call('adminUpdatePdfReportStatus',token,item.reportId,select.value);byId('pdfReportMessage').textContent='Report status saved.';await loadPdfReports();}
+          catch(err){showError('pdfReportMessage',err);select.disabled=false;}
+        });
+        addCell(tr,select);const actions=document.createElement('div');const del=document.createElement('button');del.type='button';del.textContent='Delete';del.style.background='#9b3434';del.addEventListener('click',async()=>{if(!confirm('Delete this PDF problem report? This cannot be undone from the dashboard.'))return;del.disabled=true;try{await call('adminDeletePdfReport',token,item.reportId);byId('pdfReportMessage').textContent='Report deleted.';await loadPdfReports();}catch(err){showError('pdfReportMessage',err);del.disabled=false;}});actions.appendChild(del);addCell(tr,actions);body.appendChild(tr);
+      });
+      byId('pdfReportsEmpty').classList.toggle('hidden',reports.length!==0);
+      byId('pdfReportMessage').textContent=reports.length?reports.length+' report(s), newest first.':'';
+    }catch(err){showError('pdfReportMessage',err);if((err.message||'').includes('session'))expired();}
+  }
+
+
+  async function loadResourceReports(){
+    byId('resourceReportMessage').textContent='Loading study resource reports…';
+    try{
+      const reports=await call('adminListResourceReports',token),body=byId('resourceReportRows');body.replaceChildren();
+      reports.forEach(item=>{
+        const tr=document.createElement('tr');
+        addCell(tr,textNode('span',item.submittedAt?new Date(item.submittedAt).toLocaleString():''));
+        const resource=document.createElement('div');resource.appendChild(textNode('strong',item.title||'Study resource'));resource.appendChild(textNode('small',[item.type,item.department,item.course,item.semester,item.subject].filter(Boolean).join(' · ')));resource.appendChild(textNode('small','Resource ID: '+item.resourceId));addCell(tr,resource);
+        const student=document.createElement('div');student.appendChild(textNode('strong',item.name));student.appendChild(textNode('small',item.contact));student.appendChild(textNode('small','Student ID: '+item.studentId));addCell(tr,student);
+        const issue=document.createElement('div');issue.appendChild(textNode('strong',item.issue));if(item.details)issue.appendChild(textNode('small',item.details));addCell(tr,issue);
+        const select=document.createElement('select');select.className='status';['Received','Under Review','Resolved','Rejected'].forEach(v=>{const o=textNode('option',v);o.value=v;select.appendChild(o);});select.value=item.status||'Received';
+        select.addEventListener('change',async()=>{select.disabled=true;byId('resourceReportMessage').textContent='Saving report status…';try{await call('adminUpdateResourceReportStatus',token,item.reportId,select.value);byId('resourceReportMessage').textContent='Report status saved.';await loadResourceReports();}catch(err){showError('resourceReportMessage',err);select.disabled=false;}});
+        addCell(tr,select);const actions=document.createElement('div');const del=document.createElement('button');del.type='button';del.textContent='Delete';del.style.background='#9b3434';del.addEventListener('click',async()=>{if(!confirm('Delete this study resource report? This cannot be undone from the dashboard.'))return;del.disabled=true;try{await call('adminDeleteResourceReport',token,item.reportId);byId('resourceReportMessage').textContent='Report deleted.';await loadResourceReports();}catch(err){showError('resourceReportMessage',err);del.disabled=false;}});actions.appendChild(del);addCell(tr,actions);body.appendChild(tr);
+      });
+      byId('resourceReportsEmpty').classList.toggle('hidden',reports.length!==0);byId('resourceReportMessage').textContent=reports.length?reports.length+' report(s), newest first.':'';
+    }catch(err){showError('resourceReportMessage',err);if((err.message||'').includes('session'))expired();}
+  }
+
+
+  async function searchStudents(){
+    const q=byId('studentSearch').value.trim();
+    byId('studentResults').replaceChildren();byId('studentProfile').classList.add('hidden');
+    if(!q){byId('studentResults').textContent='Enter a Student ID, name or contact detail.';return;}
+    byId('studentResults').textContent='Searching…';
+    try{
+      const found=await call('adminSearchStudents',token,q);
+      const host=byId('studentResults');host.replaceChildren();
+      if(!found.length){host.textContent='No matching students found.';return;}
+      found.forEach(student=>{
+        const button=document.createElement('button');button.type='button';button.style.cssText='display:block;width:100%;text-align:left;margin:7px 0;background:#f7f2ed;color:var(--ink);border:1px solid var(--line)';
+        button.textContent=student.studentId+' · '+student.name+' · '+student.contact;
+        button.addEventListener('click',()=>openStudent(student.studentId));host.append(button);
+      });
+    }catch(err){byId('studentResults').textContent=err.message||String(err);}
+  }
+  async function openStudent(id){
+    const host=byId('studentProfile');host.classList.remove('hidden');host.textContent='Loading student history…';
+    try{
+      const student=await call('adminGetStudentProfile',token,id);host.replaceChildren();
+      const title=textNode('h3',student.name);title.style.cssText='font:24px Georgia,serif;margin:0 0 4px';host.append(title);
+      const meta=textNode('p',student.studentId+' · '+student.contact);meta.className='muted';host.append(meta);
+      const heading=textNode('h4','Requests and orders');heading.style.margin='16px 0 8px';host.append(heading);
+      if(!student.submissions.length && !(student.reports||[]).length){host.append(textNode('p','No orders, applications or PDF reports recorded yet.'));return;}
+      student.submissions.forEach(item=>{
+        const card=document.createElement('div');card.style.cssText='padding:12px 0;border-top:1px solid var(--line)';
+        const name=textNode('strong',item.workType||item.subject||item.type);card.append(name);
+        card.append(textNode('small',(item.type==='writer'?(item.workType==='Tutor'?'Tutor application':'Writer application'):'Order')+' · '+new Date(item.submittedAt).toLocaleString()+' · '+item.status));
+        if(item.subject)card.append(textNode('small','Subject/file: '+item.subject));
+        if(item.deadline)card.append(textNode('small','Deadline: '+item.deadline));
+        if(item.details)card.append(textNode('small',item.details));
+        if(item.fileUrl){const a=textNode('a',item.fileName||'Open uploaded file');a.href=item.fileUrl;a.target='_blank';a.rel='noopener';card.append(a);}
+        host.append(card);
+      });
+      if((student.reports||[]).length){
+        const reportHeading=textNode('h4','PDF problem reports');reportHeading.style.margin='18px 0 8px';host.append(reportHeading);
+        student.reports.forEach(report=>{const card=document.createElement('div');card.style.cssText='padding:12px 0;border-top:1px solid var(--line)';card.append(textNode('strong',report.subject||'Question paper'));card.append(textNode('small',report.issue+' · '+report.status+' · '+new Date(report.submittedAt).toLocaleString()));if(report.details)card.append(textNode('small',report.details));host.append(card);});
+      }
+    }catch(err){host.textContent=err.message||String(err);}
+  }
+  byId('searchStudents').addEventListener('click',searchStudents);
+  byId('studentSearch').addEventListener('keydown',e=>{if(e.key==='Enter')searchStudents();});
+
+  byId('refresh').addEventListener('click',load);byId('refreshPdfReports').addEventListener('click',loadPdfReports);byId('refreshResourceReports').addEventListener('click',loadResourceReports);load();
+})();
+};
+panels.pyq=function(root,token,expired){
+(function(){const $=id=>root.getElementById(id);
+let NEP_SUBJECTS=[];const DATA={"Applied Art":[["B.F.A. Applied Art",8,"Semester"]],"Arabic":[["B.A. (Hons) Arabic",8,"Semester"]],"Architecture":[["B.Arch.",10,"Semester"]],"Art Education":[["B.F.A. Art Education",8,"Semester"]],"Biosciences":[["B.Sc. Biosciences",8,"Semester"]],"Biotechnology":[["B.Sc. Biotechnology",8,"Semester"]],"Centre for Interdisciplinary Research in Basic Sciences":[["B.Sc. Life Science with Computer Application",8,"Semester"]],"Centre for Physiotherapy":[["Bachelor of Physiotherapy",5,"Year"]],"Chemistry":[["B.Sc. (Hons) Chemistry",8,"Semester"]],"Civil Engineering":[["B.Tech. Civil Engineering",8,"Semester"],["B.Tech. Civil Engineering (Construction Technology)",8,"Semester"],["B.E. Civil Engineering (Evening)",6,"Semester"]],"Commerce & Business Studies":[["B.B.A.",8,"Semester"],["B.Com. (Hons)",8,"Semester"]],"Computer Engineering":[["B.Tech. Computer Engineering",8,"Semester"]],"Computer Science":[["B.Sc. (Hons) Computer Science",8,"Semester"]],"Deen Dayal Upadhyay Kaushal Kendra":[["B.Voc. Medical Laboratory Sciences",6,"Semester"],["B.Voc. Medical Electrophysiology",6,"Semester"],["B.Voc. Molecular Diagnostics",6,"Semester"]],"Design & Innovation":[["B.Des.",8,"Semester"]],"Dr. Zakir Husain Library":[["B.Lib.I.Sc.",2,"Semester"]],"Economics":[["B.A. (Hons) Economics",8,"Semester"]],"Electrical Engineering":[["B.Tech. Electrical Engineering",8,"Semester"],["B.E. Electrical Engineering (Evening)",6,"Semester"]],"Electronics & Communication":[["B.Tech. Electronics & Communication Engineering",8,"Semester"]],"English":[["B.A. (Hons) English",8,"Semester"]],"Faculty of Dentistry":[["B.D.S.",4,"Year"]],"Faculty of Engineering & Technology":[["B.Tech. Electrical & Computer Engineering",8,"Semester"],["B.Tech. Electronics (VLSI Design & Technology)",8,"Semester"],["B.Tech. Computer Science & Engineering (Data Sciences)",8,"Semester"],["B.Tech. Robotics & Artificial Intelligence",8,"Semester"],["B.Sc. Aeronautics",8,"Semester"]],"Faculty of Law":[["B.A. LL.B. (Hons)",10,"Semester"]],"Faculty of Sciences":[["B.Sc. (Multidisciplinary)",8,"Semester"]],"Faculty of Social Sciences":[["B.A. (Multidisciplinary)",8,"Semester"]],"Foreign Languages":[["B.A. (Hons) Korean Language",8,"Semester"],["B.A. (Hons) Turkish Language & Literature",8,"Semester"],["B.A. (Hons) French & Francophone Studies",8,"Semester"],["B.A. (Hons) Japanese Studies",8,"Semester"],["B.A. (Hons) German Studies",8,"Semester"],["B.A. (Hons) Uzbek Language, Literature & Culture",8,"Semester"],["B.A. (Hons) Spanish & Latin American Studies",8,"Semester"]],"Geography":[["B.A./B.Sc. (Hons) Geography",8,"Semester"]],"Hindi":[["B.A. (Hons) Hindi",8,"Semester"],["B.A. (Hons) Mass Media Hindi",8,"Semester"]],"History & Culture":[["B.A. (Hons) History",8,"Semester"]],"Islamic Studies":[["B.A. (Hons) Islamic Studies",8,"Semester"]],"Mathematics":[["B.Sc. (Hons) Mathematics",8,"Semester"],["B.Sc. (Hons) Applied Mathematics",8,"Semester"]],"Mechanical Engineering":[["B.Tech. Mechanical Engineering",8,"Semester"],["B.E. Mechanical Engineering (Evening)",6,"Semester"]],"Painting":[["B.F.A. Painting",8,"Semester"]],"Persian":[["B.A. (Hons) Persian",8,"Semester"]],"Physics":[["B.Sc. (Hons) Physics",8,"Semester"],["B.Voc. Solar Energy",8,"Semester"]],"Political Science":[["B.A. (Hons) Political Science",8,"Semester"]],"Psychology":[["B.A. (Hons) Psychology",8,"Semester"]],"Sanskrit":[["B.A. (Hons) Sanskrit",8,"Semester"]],"Sculpture":[["B.F.A. Sculpture",8,"Semester"]],"Social Work":[["B.A. (Hons) Social Work",8,"Semester"],["B.A. (Hons) Human Resource Management",8,"Semester"]],"Sociology":[["B.A. (Hons) Sociology",8,"Semester"]],"Teachers' Training & Non-formal Education":[["B.Ed.",4,"Semester"],["B.Ed. Special Education (Visual Impairment)",4,"Semester"],["B.Ed. Special Education (Specific Learning Disability)",4,"Semester"],["B.Ed. (Nursery Education)",4,"Semester"],["ITEP B.Sc. B.Ed. (Secondary)",8,"Semester"],["ITEP B.A. B.Ed. (Secondary)",8,"Semester"]],"Tourism & Hospitality Management":[["Bachelor of Hotel Management",8,"Semester"],["Bachelor of Tourism & Travel Management",8,"Semester"],["B.Voc. Food Production",6,"Semester"]],"Urdu":[["B.A. (Hons) Urdu",8,"Semester"]]};
+const seedRows=[];
+Object.entries(DATA).forEach(([department,courses])=>{
+ seedRows.push({type:'Department',value:department});
+ courses.forEach(([course,count,unit])=>{
+  seedRows.push({type:'Course',value:course});
+  for(let i=1;i<=count;i++)seedRows.push({type:'Semester',value:unit+' '+i});
+ });
+});
+function call(name,...args){return new Promise((ok,no)=>{const r=google.script.run.withSuccessHandler(ok).withFailureHandler(no);r[name](...args);});}
+function msg(id,t,err){$(id).textContent=t||'';$(id).className='msg'+(err?' error':'');}
+function fill(id,vals){const d=$(id);d.replaceChildren();[...new Set(vals||[])].sort().forEach(v=>{const o=document.createElement('option');o.value=v;d.append(o);});}
+function options(el,values,placeholder){el.replaceChildren();if(placeholder){const o=document.createElement('option');o.value='';o.textContent=placeholder;el.append(o);} [...new Set(values)].forEach(v=>el.add(new Option(v,v)));}
+let categoryCache={};function updateCourses(cats=categoryCache){categoryCache=cats||{};const d=$('department').value, rows=DATA[d]||[];options($('course'),rows.map(x=>x[0]),'Choose a course');updateSemesters();}
+function updateSemesters(){const d=$('department').value, c=$('course').value, row=(DATA[d]||[]).find(x=>x[0]===c);const vals=row?Array.from({length:row[1]},(_,i)=>row[2]+' '+(i+1)):[];options($('semester'),vals,'Choose semester / year');}
+async function load(){msg('listMsg','Loading…');try{await call('pyqAdminSeedCategories',token,seedRows);const data=await call('pyqAdminInit',token),cats=data.categories||{};NEP_SUBJECTS=data.nepSubjects||[];updateNepOptions();$('nepCount').textContent=NEP_SUBJECTS.length+' NEP catalogue subjects imported.';options($('department'),[...Object.keys(DATA),...(cats.Department||[])].sort(),'Choose a department');if(!$('department').value)$('department').value=Object.keys(DATA).sort()[0]||'';updateCourses(cats);$('categorySummary').textContent=Object.entries(cats).map(([k,v])=>k+': '+v.length).join(' · ');
+const body=$('rows');body.replaceChildren();(data.items||[]).forEach(p=>{const tr=document.createElement('tr');let td=document.createElement('td');const cb=document.createElement('input');cb.type='checkbox';cb.value=p.id;cb.className='pick';cb.disabled=p.status==='Published';td.append(cb);tr.append(td);
+td=document.createElement('td');const b=document.createElement('strong');b.textContent=p.fileName;td.append(b);const date=document.createElement('small');date.textContent=p.uploadedAt?new Date(p.uploadedAt).toLocaleString():'';td.append(date);tr.append(td);
+td=document.createElement('td');td.textContent=p.section==='NEP'?[p.nepCategory,p.program,p.minorStream,p.semester,p.paperCode,p.title,'Exam '+p.year].filter(Boolean).join(' · '):[p.department,p.course,p.semester,p.subject,'Exam '+p.year].join(' · ');tr.append(td);
+td=document.createElement('td');const tag=document.createElement('span');tag.className='tag';tag.textContent=p.status;td.append(tag);tr.append(td);
+td=document.createElement('td');if(p.status==='Published'){const a=document.createElement('a');a.href='https://drive.google.com/file/d/'+encodeURIComponent(p.fileId)+'/preview';a.target='_blank';a.rel='noopener';a.textContent='Preview';td.append(a);td.append(' · ');}
+const del=document.createElement('button');del.className='secondary';del.textContent='Delete';del.onclick=async()=>{if(!confirm('Delete this paper and its Drive file?'))return;try{await call('pyqAdminDelete',token,p.id);await load();}catch(e){msg('listMsg',e.message,true);}};td.append(del);tr.append(td);body.append(tr);});msg('listMsg',(data.items||[]).length+' paper(s).');
+}catch(e){msg('listMsg',e.message,true);}}
+
+$('uploadBtn').onclick=async()=>{const files=[...$('files').files];if(!files.length)return msg('uploadMsg','Choose PDFs first.',true);const section=$('section').value;const metadata={section,year:$('year').value.trim()};if(section==='NEP'){metadata.nepId=$('nepSubject').value;if(!$('nepCategory').value||!metadata.nepId)return msg('uploadMsg','Choose an NEP category and catalogue subject.',true);}else{metadata.department=$('department').value;metadata.course=$('course').value;metadata.semester=$('semester').value;if(!metadata.department||!metadata.course||!metadata.semester)return msg('uploadMsg','Choose a department, course and semester.',true);}if(!/^\d{4}$/.test(metadata.year))return msg('uploadMsg','Enter a four-digit examination year.',true);$('uploadBtn').disabled=true;msg('uploadMsg','Reading PDFs…');try{const payload=[];for(const f of files){if(f.size>8*1024*1024)throw Error(f.name+' exceeds 8 MB.');const data=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=()=>no(Error('Could not read '+f.name));r.readAsDataURL(f);});payload.push({name:f.name,data});}const result=await call('pyqAdminUpload',token,{metadata,files:payload});msg('uploadMsg',result.created.length+' PDF(s) saved as private drafts.');$('files').value='';await load();}catch(e){msg('uploadMsg',e.message,true);}finally{$('uploadBtn').disabled=false;}};
+$('addCategory').onclick=async()=>{if(!$('categoryValue').value.trim())return msg('categoryMsg','Enter a category name.',true);$('addCategory').disabled=true;try{await call('pyqAdminAddCategory',token,$('categoryType').value,$('categoryValue').value);$('categoryValue').value='';msg('categoryMsg','Category added.');await load();}catch(e){msg('categoryMsg',e.message,true);}finally{$('addCategory').disabled=false;}};
+$('publish').onclick=async()=>{const ids=[...root.querySelectorAll('.pick:checked')].map(x=>x.value);if(!ids.length)return msg('listMsg','Select at least one draft.',true);$('publish').disabled=true;try{const r=await call('pyqAdminPublish',token,ids);msg('listMsg',r.count+' paper(s) published.');await load();}catch(e){msg('listMsg',e.message,true);}finally{$('publish').disabled=false;}};
+$('department').onchange=()=>updateCourses(categoryCache);$('course').onchange=updateSemesters;
+function updateNepFilters(){const cat=$('nepCategory').value;const base=NEP_SUBJECTS.filter(x=>!cat||x.category===cat);const programs=[...new Set(base.map(x=>x.program).filter(Boolean))].sort();const semesters=[...new Set(base.map(x=>x.semester).filter(Boolean))].sort((x,y)=>Number(x)-Number(y));const oldProgram=$('nepProgram').value,oldSemester=$('nepSemester').value;options($('nepProgram'),programs,'All programmes');options($('nepSemester'),semesters,'All semesters');if(programs.includes(oldProgram))$('nepProgram').value=oldProgram;if(semesters.includes(oldSemester))$('nepSemester').value=oldSemester;updateNepOptions();}
+function updateNepOptions(){const cat=$('nepCategory').value,program=$('nepProgram').value,semester=$('nepSemester').value,q=$('nepSearch').value.trim().toLowerCase();const list=NEP_SUBJECTS.filter(x=>(!cat||x.category===cat)&&(!program||x.program===program)&&(!semester||x.semester===semester)&&(!q||[x.title,x.code,x.program,x.stream].join(' ').toLowerCase().includes(q)));options($('nepSubject'),list.map(x=>x.id),list.length?'Choose an NEP subject':'No matching subjects');[...$('nepSubject').options].forEach(o=>{const x=list.find(y=>y.id===o.value);if(x)o.textContent=[x.code,x.title,'Semester '+x.semester].filter(Boolean).join(' · ');});showNepInfo();}
+function showNepInfo(){const x=NEP_SUBJECTS.find(y=>y.id===$('nepSubject').value);$('nepInfo').textContent=x?[x.session,x.prerequisite?'Prerequisite: '+x.prerequisite:'',x.subjectType,x.component,'IA '+x.maxIA,'UE '+x.maxUE,'Total '+x.total,'Credits '+x.credit].filter(Boolean).join(' · '):'';}
+$('section').onchange=()=>{const nep=$('section').value==='NEP';$('majorFields').classList.toggle('hidden',nep);$('nepFields').classList.toggle('hidden',!nep);};$('nepCategory').onchange=updateNepFilters;$('nepProgram').onchange=updateNepOptions;$('nepSemester').onchange=updateNepOptions;$('nepSearch').oninput=updateNepOptions;$('nepSubject').onchange=showNepInfo;
+$('importNep').onclick=async()=>{$('importNep').disabled=true;msg('nepImportMsg','Importing official catalogue…');try{const r=await call('pyqAdminImportNepCatalogue',token);msg('nepImportMsg',r.added+' new subjects imported; '+r.total+' total.');await load();}catch(e){msg('nepImportMsg',e.message,true);}finally{$('importNep').disabled=false;}};
+$('refresh').onclick=load;load();
+})();
+};
+
+panels.writers=function(root,token,expired){
+(function(){
+ const $=id=>root.getElementById(id);
+ const call=(name,...args)=>new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[name](...args));
+ const node=(tag,value)=>{const n=document.createElement(tag);n.textContent=value==null?'':String(value);return n;};
+ let reviews=[];
+ function taskComposer(host,email){
+  const box=node('div');box.className='writer-account';box.append(node('strong','Assign work'));
+  const title=document.createElement('input');title.className='field';title.placeholder='Task title';
+  const brief=document.createElement('textarea');brief.className='field';brief.rows=3;brief.placeholder='Instructions and expected deliverables';
+  const due=document.createElement('input');due.className='field';due.type='date';
+  const btn=node('button','Assign task');btn.type='button';const status=node('p','');status.className='muted';
+  btn.onclick=async()=>{btn.disabled=true;status.textContent='Creating assignment…';try{const r=await call('adminCreateWriterTask',token,email,title.value,brief.value,due.value);status.textContent='Assignment created: '+r.taskId;title.value='';brief.value='';due.value='';}catch(e){status.textContent=e.message||String(e);}finally{btn.disabled=false;}};
+  box.append(title,brief,due,btn,status);host.append(box);
+ }
+ function accountUI(host,r){
+  const box=node('div');box.className='writer-account';
+  if(r.accountCreated){
+   box.append(node('strong','Writer account created'),node('p','Writer ID: '+(r.writerId||'Not assigned')),node('p','Login username: '+r.accountEmail));
+   const link=node('a','Open writer sign-in page');link.href='https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=writer';link.target='_blank';link.rel='noopener';box.append(link);taskComposer(box,r.accountEmail);
+  }else{
+   box.append(node('strong','Create writer account'),node('p','Set a separate login email and initial password. This does not change the application contact details.'));
+   const email=document.createElement('input');email.className='field';email.type='email';email.autocomplete='off';email.placeholder='Writer login email (username)';
+   const pass=document.createElement('input');pass.className='field';pass.type='password';pass.autocomplete='new-password';pass.placeholder='Initial password (12+ characters)';
+   const btn=node('button','Create account');btn.type='button';const status=node('p','');status.className='muted';
+   btn.onclick=async()=>{btn.disabled=true;status.textContent='Creating account…';try{const result=await call('adminCreateWriterAccount',token,r.id,email.value,pass.value);r.accountCreated=true;r.accountEmail=result.email;r.writerId=result.writerId;box.replaceChildren(node('strong','Writer account created'),node('p','Writer ID: '+result.writerId),node('p','Login username: '+result.email));const copy=node('button','Copy credentials');copy.type='button';copy.onclick=async()=>{try{await navigator.clipboard.writeText('Writer ID: '+result.writerId+'\nLogin email: '+result.email+'\nInitial password: '+pass.value);status.textContent='Credentials copied. Share securely.';}catch(e){status.textContent='Clipboard blocked; copy the credentials manually.';}};box.append(copy,status);const link=node('a','Open writer sign-in page');link.href='https://script.google.com/macros/s/AKfycbzcTMDY342QlWLLrGN0O3Xmcc3X44xttQRqc9fI04aSnYhSejFa52n2CjuLgjtXqdUMOw/exec?view=writer';link.target='_blank';link.rel='noopener';box.append(link);taskComposer(box,result.email);}catch(e){status.textContent=e.message||String(e);btn.disabled=false;}};
+   box.append(email,pass,btn,status);
+  }
+  host.append(box);
+ }
+ function render(){
+  const host=$('writerList'),q=$('writerSearch').value.trim().toLowerCase(),filter=$('writerFilter').value;host.replaceChildren();
+  const shown=reviews.filter(r=>(filter==='All'||r.decision===filter)&&[r.name,r.contact,r.college,r.id].some(v=>String(v||'').toLowerCase().includes(q)));
+  if(!shown.length){host.append(node('p','No matching writer applications.'));return;}
+  shown.forEach(r=>{const card=node('article');card.className='writer-card';card.append(node('h3',r.name||'Unnamed applicant'),node('p',[r.workType||'Writer',r.college,r.contact].filter(Boolean).join(' · ')),node('p','Application: '+r.id+' · '+(r.submittedAt?new Date(r.submittedAt).toLocaleString():'')));if(r.details)card.append(node('p',r.details));if(r.fileUrl){const a=node('a',r.fileName||'View attachment');a.href=r.fileUrl;a.target='_blank';a.rel='noopener';card.append(a);}card.append(node('p','Decision: '+r.decision));
+   const actions=node('div');actions.className='tools';['Under Review','Approved','Denied'].forEach(decision=>{const b=node('button',decision==='Approved'?'Approve':decision==='Denied'?'Deny':'Mark under review');b.type='button';b.disabled=r.decision===decision;b.onclick=async()=>{actions.querySelectorAll('button').forEach(x=>x.disabled=true);$('writerMessage').textContent='Saving decision…';try{await call('adminSetWriterReview',token,r.id,decision);r.decision=decision;r.reviewedAt=new Date().toISOString();render();$('writerMessage').textContent='Decision saved.';}catch(e){$('writerMessage').textContent=e.message||String(e);render();}};actions.append(b);});card.append(actions);if(r.decision==='Approved')accountUI(card,r);host.append(card);
+  });
+ }
+ async function loadWork(){
+  const host=$('writerWorkList');host.replaceChildren();
+  try{const items=await call('adminListWriterWorkSubmissions',token);if(!items.length){host.append(node('p','No work has been submitted yet.'));return;}
+   items.forEach(item=>{const card=node('article');card.className='writer-card';card.append(node('strong',item.email+' · '+item.writerId),node('p','Task '+item.taskId+' · '+item.status+' · '+new Date(item.submittedAt).toLocaleString()));if(item.note)card.append(node('p',item.note));const a=node('a',item.fileName||'Open submitted file');a.href=item.fileUrl;a.target='_blank';a.rel='noopener';card.append(a);const feedback=document.createElement('textarea');feedback.className='field';feedback.rows=3;feedback.placeholder='Feedback for the writer';feedback.value=item.feedback||'';const save=node('button','Save feedback');save.type='button';save.onclick=async()=>{save.disabled=true;try{await call('adminSetWriterWorkFeedback',token,item.submissionId,feedback.value);save.textContent='Feedback saved';}catch(e){save.disabled=false;alert(e.message||String(e));}};card.append(feedback,save);host.append(card);});
+  }catch(e){host.append(node('p',e.message||String(e)));}
+ }
+ async function load(){ $('writerMessage').textContent='Loading writer applications…';try{reviews=await call('adminListWriterReviews',token);render();$('writerMessage').textContent=reviews.length+' writer applications';await loadWork();}catch(e){$('writerMessage').textContent=e.message||String(e);} }
+ $('writerRefresh').addEventListener('click',load);$('writerSearch').addEventListener('input',render);$('writerFilter').addEventListener('change',render);load();
+})();
+};
+panels.resources=function(root,token,expired){
+(()=>{const $=id=>root.getElementById(id);function call(name,...args){return new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[name](...args));}
+$('uploadForm').onsubmit=async e=>{e.preventDefault();const f=$('file').files[0];if(!f)return;if(f.size>8*1024*1024){$('uploadMsg').textContent='Choose a file no larger than 8 MB.';return;}const btn=$('uploadBtn');btn.disabled=true;btn.textContent='Uploading…';$('uploadMsg').textContent='Preparing your resource…';try{const data=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(f);});const result=await call('resourceAdminUpload',token,{title:$('title').value,description:$('description').value,type:$('type').value,department:$('department').value,course:$('course').value,semester:$('semester').value,subject:$('subject').value,file:{name:f.name,data}});$('uploadMsg').textContent='Uploaded as '+result.id+'. It is a private draft until published.';$('uploadForm').reset();await load();}catch(err){$('uploadMsg').textContent=err.message||String(err);}finally{btn.disabled=false;btn.textContent='Upload resource';}};
+async function load(){$('listMsg').textContent='Loading resources…';try{const data=await call('resourceAdminInit',token),body=$('rows');body.replaceChildren();(data.items||[]).forEach(x=>{const tr=document.createElement('tr'),a=document.createElement('td'),b=document.createElement('td'),c=document.createElement('td'),d=document.createElement('td');const strong=document.createElement('strong');strong.textContent=x.title;a.append(strong);const small=document.createElement('small');small.textContent=x.type+' · '+x.fileName;a.append(small);b.textContent=[x.department,x.course,x.semester,x.subject].filter(Boolean).join(' · ')||'—';const sel=document.createElement('select');['Draft','Published','Archived'].forEach(v=>sel.add(new Option(v,v)));sel.value=x.status;c.append(sel);const save=document.createElement('button');save.textContent='Save status';save.onclick=async()=>{save.disabled=true;try{await call('resourceAdminSetStatus',token,x.id,sel.value);$('listMsg').textContent='Status saved.';await load();}catch(e){$('listMsg').textContent=e.message||String(e);save.disabled=false;}};const del=document.createElement('button');del.textContent='Delete';del.className='danger';del.onclick=async()=>{if(!confirm('Permanently delete this resource and its file?'))return;del.disabled=true;try{await call('resourceAdminDelete',token,x.id);await load();}catch(e){$('listMsg').textContent=e.message||String(e);del.disabled=false;}};const actions=document.createElement('div');actions.className='actions';actions.append(sel,save,del);d.append(actions);tr.append(a,b,c,d);body.append(tr);});$('listMsg').textContent=(data.items||[]).length+' resource(s), newest first.';}catch(e){$('listMsg').textContent=e.message||String(e);}}
+$('refresh').onclick=load;load();
+})();
+};
+</script>
+<script>
+(function(){
+const el=id=>document.getElementById(id);
+let token='',tab='<?= tab ?>',opened={};
+if(!['admin','pyq','resources','writers'].includes(tab))tab='admin';
+const run=(name,arg)=>new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[name](arg));
+function reset(message){
+  token='';opened={};
+  ['admin','pyq','resources'].forEach(k=>{const old=el('panel-'+k),fresh=document.createElement('div');fresh.id=old.id;old.replaceWith(fresh);});
+  el('workspace').classList.add('hidden');el('login').classList.remove('hidden');el('loginMsg').textContent=message||'';
+}
+function show(name){
+  tab=name;
+  document.querySelectorAll('[data-tab]').forEach(a=>a.classList.toggle('active',a.dataset.tab===name));
+  ['admin','pyq','resources','writers'].forEach(k=>el('panel-'+k).classList.toggle('hidden',k!==name));
+  if(!opened[name]){
+    opened[name]=true;
+    const root=el('panel-'+name).attachShadow({mode:'open'});
+    root.appendChild(el('tpl-'+name).content.cloneNode(true));
+    panels[name](root,token,()=>reset('Your session has expired. Please log in again.'));
+  }
+}
+el('login').addEventListener('submit',async e=>{
+  e.preventDefault();el('loginBtn').disabled=true;el('loginMsg').textContent='';
+  try{
+    token=(await run('adminLogin',el('password').value)).token;el('password').value='';
+    el('login').classList.add('hidden');el('workspace').classList.remove('hidden');show(tab);
+  }catch(err){el('loginMsg').textContent=err.message||String(err);}
+  finally{el('loginBtn').disabled=false;}
+});
+document.querySelectorAll('[data-tab]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();show(a.dataset.tab);}));
+el('logout').addEventListener('click',()=>{const current=token;reset();if(current)run('adminLogout',current).catch(()=>{});});
+})();
+</script>
+</body></html>
