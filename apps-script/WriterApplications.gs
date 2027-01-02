@@ -151,7 +151,12 @@ function writerLogin(email, password) {
   }finally{lock.releaseLock();}
   let valid=false,needsUpgrade=false;
   if(account){
-    if(String(account.hash).indexOf('pbkdf2-sha256
+    if(String(account.hash).indexOf('pbkdf2-sha256' + String.fromCharCode(36))===0){
+      valid=securityVerifyPassword_(secret,account.salt,account.hash);
+      const storedRounds=Number(String(account.hash).split(String.fromCharCode(36))[1]);
+      needsUpgrade=valid&&storedRounds>SECURITY_PBKDF2_ITERATIONS_;
+    }else{valid=writerLegacyPasswordHash_(secret,account.salt)===account.hash;needsUpgrade=valid;}
+  }
   if(!valid){
     lock.waitLock(10000);
     try{cache.put(failureKey,String(Number(cache.get(failureKey)||0)+1),900);}
