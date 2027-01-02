@@ -439,7 +439,16 @@ function adminPasswordMatches_(password) {
   const hash=props.getProperty(ADMIN_PASSWORD_HASH_PROPERTY_),salt=props.getProperty(ADMIN_PASSWORD_SALT_PROPERTY_);
   if(hash&&salt){
     const valid=securityVerifyPassword_(password,salt,hash);
-    if(valid&&Number(String(hash).split('
+    const storedRounds=Number(String(hash).split(String.fromCharCode(36))[1]);
+    if(valid&&storedRounds>SECURITY_PBKDF2_ITERATIONS_){
+      const newSalt=Utilities.getUuid()+Utilities.getUuid();
+      const values={};
+      values[ADMIN_PASSWORD_SALT_PROPERTY_]=newSalt;
+      values[ADMIN_PASSWORD_HASH_PROPERTY_]=securityPbkdf2Hash_(password,newSalt);
+      props.setProperties(values);
+    }
+    return valid;
+  }
   const legacy=props.getProperty(ADMIN_PASSWORD_PROPERTY);
   if(!legacy||String(password||'')!==legacy)return false;
   const newSalt=Utilities.getUuid()+Utilities.getUuid(),values={};
